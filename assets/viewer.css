@@ -2075,6 +2075,15 @@ a.pt-state:hover { background: var(--pt-btn-hover) }
   border-radius: 4px;
 }
 #pt-bar #pt-clear-viewed#pt-clear-viewed:hover { color: var(--pt-fg); }
+/* the counter text itself switches files ↔ lines, so it stays text-like */
+#pt-bar #pt-progress-mode#pt-progress-mode {
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
 #pt-conflicts { color: var(--pt-danger); }
 /* the pipeline state reads as a status, not a button: no frame, no caret —
    the id is doubled to outweigh the generic #pt-bar summary styling */
