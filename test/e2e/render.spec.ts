@@ -83,6 +83,27 @@ test("file header renders controls and the viewed checkbox folds the file", asyn
   await expect(page.locator("#pt-progress")).toContainText("1/2");
 });
 
+test("a click on the progress counter switches it to changed lines", async ({ context, page }) => {
+  await mockGithub(context);
+  await seedToken(context, page, DIFF_URL, "github.com");
+  const progress = page.locator("#pt-progress");
+  await expect(progress).toContainText("0/2");
+
+  await page.locator("#pt-progress-mode").click();
+  await expect(progress).toContainText("0%");
+
+  // the share is the viewed files' changed lines over the whole diff's
+  const stats = await page.locator("section.pt-file .pt-file-header .pt-stats").allTextContents();
+  const lines = stats.map((t) => (t.match(/\d+/g) || []).reduce((n, d) => n + Number(d), 0));
+  const want = Math.floor((lines[0] / (lines[0] + lines[1])) * 100);
+  await page.locator("section.pt-file").first().locator("label.pt-viewed:not(.pt-fullfile) input").check();
+  await expect(progress).toContainText(`${want}%`);
+
+  // the choice survives a reload
+  await page.reload();
+  await expect(progress).toContainText(`${want}%`);
+});
+
 test("expander loads hidden context lines", async ({ context, page }) => {
   await mockGithub(context);
   await seedToken(context, page, DIFF_URL, "github.com");

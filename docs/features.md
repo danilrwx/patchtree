@@ -57,7 +57,8 @@ background worker.
 
 - Resizable, filterable **file tree** (filter matches paths *and* diff
   content), folder icons, per-file `+N −M`, comment-count badge.
-- **Viewed** checkboxes with a progress counter, fold/unfold,
+- **Viewed** checkboxes with a progress counter (click it to switch between
+  files and changed lines), fold/unfold,
   auto-collapsed `generated` files (lock files, `*.pb.go`, `vendor/`,
   minified assets). The tree carries them too — per file, or per folder to
   cover everything under it; a folder folds itself once it is fully read, and

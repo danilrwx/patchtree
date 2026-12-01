@@ -12,8 +12,8 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-import { Show } from "solid-js";
-import { anyExpanded, treeFiles, viewMode, viewedDone, viewedTotal } from "../store";
+import { Show, createSignal } from "solid-js";
+import { anyExpanded, treeFiles, viewMode, viewed, viewedDone, viewedTotal } from "../store";
 import { icons } from "../icons";
 
 const SVG_ROWS =
@@ -30,6 +30,21 @@ export function Toolbar(props: {
   const files = () => treeFiles();
   const adds = () => files().reduce((n, f) => n + f.adds, 0);
   const dels = () => files().reduce((n, f) => n + f.dels, 0);
+  // review progress by changed lines, so a big file weighs more than a small
+  // one; a diff with no counted lines (renames, binaries) falls back to files
+  const percent = () => {
+    const total = adds() + dels();
+    if (total === 0) return Math.floor((viewedDone() / viewedTotal()) * 100);
+    const seen = files().reduce((n, f) => (viewed[f.path] ? n + f.adds + f.dels : n), 0);
+    return Math.floor((seen / total) * 100);
+  };
+  // the counter shows files or lines; a click switches, the choice is kept
+  const [byLines, setByLines] = createSignal(false);
+  chrome.storage.local.get("progressByLines").then((s) => setByLines(!!s.progressByLines));
+  const toggleProgress = () => {
+    setByLines(!byLines());
+    chrome.storage.local.set({ progressByLines: byLines() });
+  };
   return (
     <>
       <span
@@ -43,11 +58,18 @@ export function Toolbar(props: {
       <span
         id="pt-progress"
         classList={{ "pt-done": done() }}
-        title={`${viewedDone()} of ${viewedTotal()} files viewed`}
+        title={`${viewedDone()} of ${viewedTotal()} files viewed, ${percent()}% of changed lines`}
       >
         <Show when={viewedTotal() > 0}>
           <span class="pt-sep">· </span>
-          {`${viewedDone()}/${viewedTotal()}`}
+          <button
+            type="button"
+            id="pt-progress-mode"
+            aria-label={byLines() ? "Show progress in files" : "Show progress in changed lines"}
+            onClick={toggleProgress}
+          >
+            {byLines() ? `${percent()}%` : `${viewedDone()}/${viewedTotal()}`}
+          </button>
         </Show>
         <Show when={viewedDone() > 0}>
           <button
