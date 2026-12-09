@@ -1576,7 +1576,6 @@ html.pt-no-wd :is(.pt-word-add, .pt-word-del):not(.pt-sug *) {
   background: var(--pt-header-bg);
 }
 
-/* one-line summary a resolved thread collapses to */
 .pt-thread-collapsed {
   display: flex;
   align-items: center;
@@ -1597,9 +1596,8 @@ html.pt-no-wd :is(.pt-word-add, .pt-word-del):not(.pt-sug *) {
   color: var(--pt-fg);
 }
 
-.pt-thread-collapsed svg {
+.pt-thread-resolved {
   color: var(--pt-success);
-  flex-shrink: 0;
 }
 
 .pt-thread-show {
@@ -2159,7 +2157,7 @@ a.pt-state:hover { background: var(--pt-btn-hover) }
   padding: 0 8px;
 }
 
-.pt-file-header .pt-hbtn {
+.pt-file-header :is(.pt-hbtn, .pt-hunk-nav button) {
   display: inline-flex;
   align-items: center;
   align-self: center;
@@ -2171,10 +2169,22 @@ a.pt-state:hover { background: var(--pt-btn-hover) }
   cursor: pointer;
 }
 
-.pt-file-header .pt-hbtn:hover {
+.pt-file-header :is(.pt-hbtn, .pt-hunk-nav button):hover {
   background: var(--pt-bg);
   color: var(--pt-fg);
 }
+
+.pt-hunk-nav {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  color: var(--pt-muted);
+  white-space: nowrap;
+  font-size: calc(var(--pt-ui-size, 14px) - 2px);
+}
+
+.pt-hunk-prev svg { transform: rotate(-90deg); }
+.pt-hunk-next svg { transform: rotate(90deg); }
 
 .pt-thread-actions {
   display: flex;

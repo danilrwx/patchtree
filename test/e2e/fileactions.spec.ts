@@ -51,6 +51,32 @@ test("clicking the file header folds and unfolds the file", async ({ context, pa
   await expect(first).not.toHaveClass(/pt-folded/);
 });
 
+test("the file header jumps between hunks in diff and full-file view", async ({ context, page }) => {
+  await open(context, page);
+  const file = page.locator("section.pt-file").first();
+  await expect(file.locator(".pt-hunk-nav")).toHaveText("4 hunks");
+  await file.locator(".pt-path-text").click();
+
+  const next = file.getByRole("button", { name: "Next hunk" });
+  const previous = file.getByRole("button", { name: "Previous hunk" });
+  const unified = file.locator(".pt-unified tr[data-hunk-start]");
+  await next.press("Enter");
+  await expect(file).not.toHaveClass(/pt-folded/);
+  await expect(unified.nth(0)).toHaveClass(/pt-flash/);
+
+  await next.click();
+  await expect(unified.nth(1)).toHaveClass(/pt-flash/);
+
+  await file.locator("label.pt-fullfile input").check();
+  await expect(file.locator("tr.pt-exp").first()).toBeAttached();
+  await page.locator("#pt-view-toggle").click();
+  const split = file.locator(".pt-split tr[data-hunk-start]");
+  await previous.click();
+  await expect(file.locator(".pt-split .pt-hunk:visible")).toHaveCount(0);
+  await expect(file.locator(".pt-split tr[data-hunk-start].pt-flash")).toHaveCount(1);
+  await expect(split).toHaveCount(4);
+});
+
 test("raw view shows the unprocessed diff", async ({ context, page }) => {
   await open(context, page);
   await (await menu(page, "Raw view")).click();

@@ -195,6 +195,24 @@ function buildFileView(file: any) {
     updateProgress();
   };
   const gaps = [...model.segments.map((s) => s.gap), model.trailingGap].filter((gap): gap is Gap => gap !== null);
+  let lastHunk: { row: HTMLTableRowElement; scrollY: number } | undefined;
+  const jumpHunk = (direction: -1 | 1) => {
+    const folded = section.classList.contains("pt-folded");
+    setFolded(false);
+    const rows = [...section.querySelectorAll<HTMLTableRowElement>("tr[data-hunk-start]")]
+      .filter((row) => row.offsetParent);
+    if (direction < 0) rows.reverse();
+    const previous = !folded && lastHunk?.scrollY === window.scrollY ? rows.indexOf(lastHunk.row) : -1;
+    const middle = window.innerHeight / 2;
+    const target = previous >= 0 ? rows[previous + 1] :
+      !folded && section.classList.contains("pt-stuck")
+        ? rows.find((row) => (row.getBoundingClientRect().top - middle) * direction > 1)
+        : undefined;
+    const row = target ?? rows[0];
+    if (!row) return;
+    flashCenter(row);
+    lastHunk = { row, scrollY: window.scrollY };
+  };
 
   // rows render immediately; highlighting runs when the section nears the
   // viewport (colours existing rows, so no layout/scroll effect)
@@ -225,6 +243,7 @@ function buildFileView(file: any) {
         },
         onToggleViewed: markViewed,
         onExpand: (gap) => expandGap(view, gap),
+        onJumpHunk: jumpHunk,
       }),
     section
   );

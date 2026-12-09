@@ -92,6 +92,26 @@ test("an open reply form doesn't stretch the Resolve button beside it", async ({
   expect(rb.y).toBeGreaterThan(fb.y + fb.height - 24);
 });
 
+test("unresolved threads can be collapsed without losing a reply in progress", async ({ context, page }) => {
+  const thread = await openThread(context, page);
+  await thread.getByRole("button", { name: "Reply…" }).click();
+  const reply = thread.getByPlaceholder("Reply…");
+  await reply.fill("Reply in progress");
+
+  await thread.getByRole("button", { name: "Collapse thread" }).press("Enter");
+  await expect(thread.getByRole("button", { name: "Expand thread" })).toHaveAttribute("aria-expanded", "false");
+  await expect(reply).toBeHidden();
+  await expect(thread.locator(".pt-note").first()).toBeHidden();
+  await expect(page.locator("#pt-unresolved")).toBeVisible();
+
+  await page.locator("#pt-view-toggle").click();
+  await expect(page.locator(".pt-split").getByRole("button", { name: "Expand thread" })).toBeVisible();
+  await page.locator("#pt-view-toggle").click();
+  await thread.getByRole("button", { name: "Expand thread" }).click();
+  await expect(reply).toBeVisible();
+  await expect(reply).toHaveValue("Reply in progress");
+});
+
 test("resolving a thread collapses it, and its notes are marked resolved", async ({
   context,
   page,
