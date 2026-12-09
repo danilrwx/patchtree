@@ -23,25 +23,31 @@ export interface DiffFileHeaderProps {
   dels: number;
   generated: boolean;
   renamed: boolean;
+  hunks: number;
   viewed: Accessor<boolean>;
   onCopy: () => void;
   onToggleFold: () => void;
   onToggleFull: (checked: boolean) => void;
   onToggleViewed: (checked: boolean) => void;
+  onJumpHunk: (direction: -1 | 1) => void;
 }
 
 export function DiffFileHeader(props: DiffFileHeaderProps) {
+  const toggleFold = onActivate(() => props.onToggleFold());
   return (
     // biome-ignore lint/a11y/useSemanticElements: the header holds its own interactive controls (copy button, checkboxes) and cannot nest them inside a native <button>; role="button" is the correct pattern
     <div
       class="pt-file-header"
       role="button"
       tabIndex={0}
+      aria-label={`Toggle ${props.path}`}
       onClick={(e) => {
-        if ((e.target as Element).closest(".pt-viewed, .pt-fullfile, .pt-hbtn, a")) return;
+        if ((e.target as Element).closest("label, button, a")) return;
         props.onToggleFold();
       }}
-      onKeyDown={onActivate(() => props.onToggleFold())}
+      onKeyDown={(e) => {
+        if (e.target === e.currentTarget) toggleFold(e);
+      }}
     >
       <span class="pt-fold" innerHTML={icons.chevron} />
       <span class="pt-path">
@@ -57,6 +63,29 @@ export function DiffFileHeader(props: DiffFileHeaderProps) {
       <span class="pt-stats">
         <span class="pt-adds">+{props.adds}</span> <span class="pt-dels">−{props.dels}</span>
       </span>
+      <Show when={props.hunks > 0}>
+        <div class="pt-hunk-nav">
+          <span>{props.hunks} {props.hunks === 1 ? "hunk" : "hunks"}</span>
+          <Show when={props.hunks > 1}>
+            <button
+              type="button"
+              class="pt-hunk-prev"
+              title="Previous hunk"
+              aria-label="Previous hunk"
+              innerHTML={icons.chevron}
+              onClick={() => props.onJumpHunk(-1)}
+            />
+            <button
+              type="button"
+              class="pt-hunk-next"
+              title="Next hunk"
+              aria-label="Next hunk"
+              innerHTML={icons.chevron}
+              onClick={() => props.onJumpHunk(1)}
+            />
+          </Show>
+        </div>
+      </Show>
       <Show when={canExpand()}>
         <label class="pt-viewed pt-fullfile">
           <input type="checkbox" onChange={(e) => props.onToggleFull(e.currentTarget.checked)} />

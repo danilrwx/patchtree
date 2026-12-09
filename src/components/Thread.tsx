@@ -17,6 +17,7 @@
 // after the matching diff row. Replaces the imperative rowsFor/threadRow/
 // renderNote machinery and its refreshThreads() full rebuild.
 import { For, Show, createSignal, createMemo, createEffect, type JSX } from "solid-js";
+import { createStore } from "solid-js/store";
 import { icons } from "../icons";
 import { esc, resolveLang, renderLineHTML, wordDiff, type Range } from "../diff";
 import {
@@ -323,36 +324,36 @@ function ThreadActions(props: { thread: ReviewThread }) {
   );
 }
 
+const [threadExpanded, setThreadExpanded] = createStore<Record<string, boolean | undefined>>({});
+
 function Thread(props: { thread: ReviewThread }) {
-  // resolved threads start collapsed to a one-line summary; clicking expands
-  const [open, setOpen] = createSignal(false);
-  const collapsed = () => props.thread.resolved && !open();
+  const key = () => `${props.thread.resolved}:${props.thread.id}`;
+  const expanded = () => threadExpanded[key()] ?? !props.thread.resolved;
   const count = () => props.thread.notes.length;
   return (
-    <Show
-      when={!collapsed()}
-      fallback={
-        <button type="button" class="pt-thread-collapsed" onClick={() => setOpen(true)}>
-          <span innerHTML={icons.check || ""} />
-          <span>
-            Resolved · {count()} comment{count() === 1 ? "" : "s"}
-          </span>
-          <span class="pt-thread-show">Show</span>
-        </button>
-      }
-    >
-      <Show when={props.thread.resolved}>
-        <button type="button" class="pt-thread-collapsed pt-thread-hide" onClick={() => setOpen(false)}>
-          <span innerHTML={icons.check || ""} />
-          <span>Resolved</span>
-          <span class="pt-thread-show">Hide</span>
-        </button>
-      </Show>
-      <For each={props.thread.notes}>{(n) => <Note note={n} thread={props.thread} />}</For>
-      <Show when={rv().token && !props.thread.pending}>
-        <ThreadActions thread={props.thread} />
-      </Show>
-    </Show>
+    <>
+      <button
+        type="button"
+        class="pt-thread-collapsed"
+        classList={{ "pt-thread-hide": expanded() }}
+        aria-expanded={expanded()}
+        aria-label={expanded() ? "Collapse thread" : "Expand thread"}
+        onClick={() => setThreadExpanded(key(), !expanded())}
+      >
+        <span classList={{ "pt-thread-resolved": props.thread.resolved }}
+          innerHTML={props.thread.resolved ? icons.check : icons.comment} />
+        <span>
+          {props.thread.resolved ? "Resolved · " : ""}{count()} comment{count() === 1 ? "" : "s"}
+        </span>
+        <span class="pt-thread-show">{expanded() ? "Hide" : "Show"}</span>
+      </button>
+      <div hidden={!expanded()}>
+        <For each={props.thread.notes}>{(n) => <Note note={n} thread={props.thread} />}</For>
+        <Show when={rv().token && !props.thread.pending}>
+          <ThreadActions thread={props.thread} />
+        </Show>
+      </div>
+    </>
   );
 }
 

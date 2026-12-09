@@ -24,6 +24,7 @@ import {
   type Gap,
   type RowMeta,
   type AlignSide,
+  type PairModel,
 } from "../diff";
 import type { FileStatus } from "../store";
 import {
@@ -58,6 +59,7 @@ export interface DiffFileProps {
   onToggleFull: (checked: boolean) => void;
   onToggleViewed: (checked: boolean) => void;
   onExpand: (gap: Gap) => void;
+  onJumpHunk: (direction: -1 | 1) => void;
 }
 
 function metaAttrs(m: RowMeta): Record<string, string> {
@@ -181,7 +183,7 @@ export function DiffFile(props: DiffFileProps) {
     </Show>
   );
 
-  const UnifiedRows = (p: { pair: import("../diff").PairModel }) => {
+  const UnifiedRows = (p: { pair: PairModel; hunkStart: boolean }) => {
     const pair = p.pair;
     if (pair.ctx)
       return (
@@ -209,6 +211,7 @@ export function DiffFile(props: DiffFileProps) {
         <Show when={pair.old}>
           <tr
             class="pt-del"
+            data-hunk-start={p.hunkStart ? "" : undefined}
             classList={{ "pt-range": inComposeRange(path, "old", pair.old!.no) }}
             {...metaAttrs(rowMeta(m, pair.old, null, false))}
           >
@@ -222,6 +225,7 @@ export function DiffFile(props: DiffFileProps) {
         <Show when={pair.new}>
           <tr
             class="pt-add"
+            data-hunk-start={p.hunkStart && !pair.old ? "" : undefined}
             classList={{ "pt-range": inComposeRange(path, "new", pair.new!.no) }}
             {...metaAttrs(rowMeta(m, null, pair.new, false))}
           >
@@ -248,13 +252,14 @@ export function DiffFile(props: DiffFileProps) {
     </>
   );
 
-  const SplitRow = (p: { pair: import("../diff").PairModel }) => {
+  const SplitRow = (p: { pair: PairModel; hunkStart: boolean }) => {
     const pair = p.pair;
     const cls = pair.ctx ? "pt-ctx" : "pt-del";
     return (
       <>
         <tr
           class="pt-srow"
+          data-hunk-start={p.hunkStart ? "" : undefined}
           classList={{
             "pt-range":
               inComposeRange(path, "new", pair.new?.no ?? null) ||
@@ -280,6 +285,7 @@ export function DiffFile(props: DiffFileProps) {
   const hunkText = (h: { oldStart: number; newStart: number; context: string }) =>
     `@@ -${h.oldStart} +${h.newStart} @@${h.context}`;
   const showHeader = (seg: { gap: Gap | null }) => !(seg.gap && gapFull[seg.gap.id]);
+  const hunkStarts = new Set(m.segments.flatMap((seg) => seg.pairs.find((pair) => !pair.ctx) ?? []));
 
   return (
     <>
@@ -289,11 +295,13 @@ export function DiffFile(props: DiffFileProps) {
         dels={props.dels}
         generated={props.generated}
         renamed={renamed}
+        hunks={hunkStarts.size}
         viewed={props.viewed}
         onCopy={props.onCopy}
         onToggleFold={props.onToggleFold}
         onToggleFull={props.onToggleFull}
         onToggleViewed={props.onToggleViewed}
+        onJumpHunk={props.onJumpHunk}
       />
       <div class="pt-file-body">
       <Show when={renamed}>
@@ -346,7 +354,9 @@ export function DiffFile(props: DiffFileProps) {
                       <td colspan={4}>{hunkText(seg.header)}</td>
                     </tr>
                   </Show>
-                  <For each={seg.pairs}>{(pair) => <UnifiedRows pair={pair} />}</For>
+                  <For each={seg.pairs}>
+                    {(pair) => <UnifiedRows pair={pair} hunkStart={hunkStarts.has(pair)} />}
+                  </For>
                 </>
               )}
             </For>
@@ -371,7 +381,9 @@ export function DiffFile(props: DiffFileProps) {
                         <td colspan={4}>{hunkText(seg.header)}</td>
                       </tr>
                     </Show>
-                    <For each={seg.pairs}>{(pair) => <SplitRow pair={pair} />}</For>
+                    <For each={seg.pairs}>
+                      {(pair) => <SplitRow pair={pair} hunkStart={hunkStarts.has(pair)} />}
+                    </For>
                   </>
                 )}
               </For>
