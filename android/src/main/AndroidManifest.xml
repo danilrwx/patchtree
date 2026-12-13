@@ -1,0 +1,13 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+ <uses-permission android:name="android.permission.INTERNET"/>
+ <application android:label="patchtree" android:icon="@drawable/patchtree" android:allowBackup="false" android:usesCleartextTraffic="false" android:theme="@android:style/Theme.Material.Light.NoActionBar">
+ <activity android:launchMode="singleTop" android:name=".Main" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout" android:exported="true" android:windowSoftInputMode="adjustResize">
+ <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+  <intent-filter>
+  <action android:name="android.intent.action.VIEW"/>
+  <category android:name="android.intent.category.DEFAULT"/>
+  <category android:name="android.intent.category.BROWSABLE"/>
+  <data android:scheme="dev.inkpatch" android:host="oauth" android:path="/gitlab"/>
+ </intent-filter>
+ </activity></application>
+</manifest>

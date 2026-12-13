@@ -15,6 +15,7 @@
 import { githubDiffLocation } from "./source-archive";
 
 export interface OAuthCredential {
+  readingId?: string;
   clientId: string;
   token: string;
   refreshToken?: string;
@@ -49,6 +50,11 @@ export function oauthHostForDiff(sender: string | undefined): string | null {
   if (url.protocol !== "https:") return null;
   if (githubDiffLocation(url)) return "github.com";
   return /^\/.+\/-\/merge_requests\/\d+\.(?:diff|patch)$/.test(url.pathname) ? url.host : null;
+}
+
+export async function readingId(token: string) {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(token));
+  return base64url(new Uint8Array(digest));
 }
 
 export async function readOAuth(host: string): Promise<OAuthCredential | undefined> {
@@ -194,6 +200,7 @@ async function refreshOAuth(host: string) {
           return undefined;
         }
         const credential = tokenResponse(reply, old.clientId, old.redirect);
+        credential.readingId = old.readingId ?? await readingId(old.token);
         await chrome.storage.local.set({ [credentialKey(host)]: credential });
         return credential;
       });

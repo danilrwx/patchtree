@@ -156,6 +156,11 @@ export async function mockGitlabStateful(
       return json({});
     }
     const delM = /\/draft_notes\/(\d+)$/.exec(p);
+    if (delM && req.method() === "PUT") {
+      const draft = drafts.find(d => String(d.id) === delM[1]);
+      draft.note = req.postDataJSON().note;
+      return json(draft);
+    }
     if (delM && req.method() === "DELETE") {
       const i = drafts.findIndex((d) => String(d.id) === delM[1]);
       if (i >= 0) drafts.splice(i, 1);

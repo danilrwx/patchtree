@@ -43,6 +43,7 @@ function loadTs(rel) {
 
 const {
   parseDiff,
+  discussionLines,
   alignHunk,
   wordDiff,
   resolveLang,
@@ -71,6 +72,16 @@ const DIFF = `diff --git a/main.go b/main.go
 -const x = 1
 +const x = 2
 `;
+
+t("discussion context stays in its hunk and selects the requested side", () => {
+  const { files } = parseDiff(DIFF + "@@ -8 +8 @@\n-old\n+new\n");
+  assert.deepEqual(discussionLines(files[0], true, 8).map(r => r.line.s), ["old"]);
+  const rows = discussionLines(files[0], false, 8);
+  assert.deepEqual(rows.map(r => r.line.s), ["old", "new"]);
+  assert.deepEqual(rows.map(r => r.marked), [false, true]);
+  assert.deepEqual(discussionLines(files[0], false, 6), []);
+  assert.deepEqual(discussionLines(files[0], true, 2, 2, 10).map(r => r.line.s), ["package main", "const x = 1", "const x = 2"]);
+});
 
 t("parseDiff basics", () => {
   const { files } = parseDiff(DIFF);

@@ -179,3 +179,20 @@ test("a failed comment post surfaces an error and keeps the form open", async ({
   // the form stays open so the user doesn't lose their text
   await expect(form).toBeVisible();
 });
+
+test("unfinished line comment survives reload without posting", async ({context,page})=>{
+  await mockGithubStateful(context);
+  await seedToken(context,page,DIFF_URL,"github.com");
+  const line=page.locator(".pt-unified tr.pt-add td.pt-no",{hasText:/\d/}).first();
+  const field=page.locator(".pt-comment-form textarea").first();
+  await expect(page.locator(".pt-keyword").first()).toBeVisible();
+  await line.click();
+  await field.fill("unsent line feedback");
+  await expect(page.locator(".pt-local")).toContainText("unsent line feedback");
+  await page.reload();
+  await expect(page.locator(".pt-local")).toContainText("unsent line feedback");
+  await line.click();
+  await expect(field).toHaveValue("unsent line feedback");
+  await field.fill("");
+  await expect(page.locator(".pt-local")).toHaveText("");
+});

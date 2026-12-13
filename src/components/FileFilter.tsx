@@ -15,7 +15,7 @@
 import { For, createMemo } from "solid-js";
 import { icons } from "../icons";
 import {
-  treeFiles,
+  treeFiles, onlyChanged, setOnlyChanged, changedFiles,
   extOf,
   hiddenExts,
   setHiddenExts,
@@ -33,7 +33,7 @@ export function FileFilter() {
     return [...m].sort((a, b) => a[0].localeCompare(b[0]));
   });
   const active = createMemo(
-    () => Object.values(hiddenExts).some(Boolean) || !showViewed() || !showDeleted()
+    () => onlyChanged() || Object.values(hiddenExts).some(Boolean) || !showViewed() || !showDeleted()
   );
 
   return (
@@ -44,6 +44,10 @@ export function FileFilter() {
         innerHTML={icons.filter}
       />
       <div class="pt-dd-menu">
+        <label class="pt-filter-row">
+          <input type="checkbox" checked={onlyChanged()} onChange={e=>setOnlyChanged(e.currentTarget.checked)} />
+          <span>Изменились после просмотра · {changedFiles().size}</span>
+        </label>
         <div class="pt-filter-head">File extensions</div>
         <For each={exts()}>
           {([ext, count]) => (

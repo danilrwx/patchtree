@@ -33,6 +33,7 @@ export interface Refs {
 }
 
 export interface Me {
+  login?: string;
   id: number;
   name: string;
 }
@@ -86,6 +87,7 @@ export interface Commit {
 export type NoteKind = "line" | "issue";
 
 export interface Note {
+  bot?: boolean;
   id: number | string;
   kind: NoteKind;
   author: string;
@@ -97,6 +99,8 @@ export interface Note {
 }
 
 export interface ThreadPos {
+  headSha?: string;
+  startLine?: number | null;
   path: string;
   oldPath: string;
   side: Side;
@@ -105,11 +109,13 @@ export interface ThreadPos {
 }
 
 export interface Thread {
+  event?: boolean;
   id: number | string;
   general: boolean;
   resolvable: boolean;
   resolved: boolean;
   pos: ThreadPos | null;
+  outdated?: { path: string; line?: number };
   notes: Note[];
   // GitHub carries the databaseId of the root comment to reply to
   replyToId?: number | string;
@@ -161,7 +167,10 @@ export interface SuggestionApply {
   text: string;
 }
 
+export type Reaction = { id: number; emoji: string; user: number };
+export type ReactTo = (note: { id: unknown; kind: string }, emoji?:string, remove?:number) => Promise<Reaction[]>;
 export interface Provider {
+  react: ReactTo;
   kind: "gitlab" | "github";
   standaloneCommit?: string;
   repository: string;
@@ -172,7 +181,7 @@ export interface Provider {
   init(): Promise<void>;
   me(): Promise<Me>;
   info(): Promise<Info>;
-  threads(): Promise<Thread[]>;
+  threads(includeOutdated?: boolean, events?: boolean): Promise<Thread[]>;
   postThread(anchor: LineAnchor, body: string): Promise<Note[]>;
   reply(thread: Thread, body: string): Promise<Note>;
   editNote(note: Note, body: string): Promise<string>;
@@ -186,6 +195,7 @@ export interface Provider {
   commitDiff(sha: string): Promise<string>;
   rawDiff?(format: "diff" | "patch"): Promise<string>;
   fetchFile(path: string): Promise<string[]>;
+  packageFiles?(directory: string): Promise<string[]>;
   markdown(text: string): Promise<string>;
   permalink(path: string, side: Side, line: number): string | null;
   blobUrl(path: string): string | null;
@@ -196,7 +206,8 @@ export interface Provider {
   // GitLab-only (gated by can.whitespace / can.drafts)
   whitespaceDiff?(): Promise<string>;
   drafts?(): Promise<Draft[]>;
-  postDraft?(anchor: LineAnchor, body: string, replyTo?: string): Promise<{ id: number | string; body: string }>;
+  postDraft?(...args: [anchor: LineAnchor, body: string] | [anchor: LineAnchor | null, body: string, replyTo: string]): Promise<{ id: number | string; body: string }>;
+  editDraft?(draft: Draft, body: string): Promise<unknown>;
   deleteDraft?(draft: Draft): Promise<unknown>;
   publishDrafts?(): Promise<unknown>;
 }

@@ -17,7 +17,16 @@ patchtree activates on any plain-text `.diff` / `.patch` page:
   **Allow access to file URLs** in the extension's details page first. Local
   patches render read-only (there's no host to review against).
 
-On an MR/PR page you can also click the toolbar icon to jump to its `.diff`.
+On an MR/PR page, click the toolbar icon to jump to its `.diff`.
+On other pages, the icon opens the Patchtree inbox. Select a connected server or use **+** to sign in.
+For self-managed GitLab, grant access to the selected host when prompted.
+Choose **На ревью** for review requests, **Мои** for your open requests, **Проекты** for starred and recent repositories or **Недавние** to revisit requests opened through Patchtree.
+Project search runs on the selected server after a short pause. Use **Далее** for another 30 results.
+Select a request from the full-width list to open its own overview. Back restores your search and list position.
+Read discussions below the description and GitLab pipeline. Use the comment field to start a discussion. Select **Коммиты** to inspect one commit or **Дифф** to review all changes.
+
+Open a GitLab stage to inspect its jobs. Confirm any pipeline or job action before it runs.
+You can also manage reviewers from the overview. See [review screens](review-parity.md) for platform differences.
 
 ![overview](screenshots/overview.png)
 
@@ -34,6 +43,9 @@ On an MR/PR page you can also click the toolbar icon to jump to its `.diff`.
 - **Viewed** — tick a file as reviewed; the toolbar shows an `N/M viewed`
   counter and viewed files auto-collapse. Generated files (lock files,
   `*.pb.go`, `vendor/`, minified) start collapsed.
+  For GitLab MRs, patchtree shares viewed marks with GitLab in the same browser
+  profile when diff metadata and site storage are available. Reload an open
+  GitLab tab to see changes. Android keeps its own progress on the device.
 
 ### Keyboard
 

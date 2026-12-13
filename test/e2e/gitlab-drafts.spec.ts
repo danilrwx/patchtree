@@ -87,3 +87,16 @@ test("approving with pending drafts publishes them and approves", async ({ conte
   await expect(page.locator("#pt-status")).not.toHaveClass(/pt-error/);
   await expect(page.locator(".pt-comments-row", { hasText: DRAFT_BODY })).toHaveCount(0);
 });
+
+test("editing a server draft persists without publishing", async ({context,page})=>{
+  await mockGitlabStateful(context,{seedDraft:true});
+  await seedToken(context,page,DIFF_URL,TOKEN_HOST);
+  const review=page.locator("#pt-review");
+  await review.locator("summary").click();
+  await review.getByRole("button",{name:"Изменить",exact:true}).click();
+  await review.getByLabel("Черновик GitLab").fill("updated draft");
+  await review.getByRole("button",{name:"Сохранить"}).click();
+  await expect(review.locator(".pt-pending")).toContainText("updated draft");
+  await page.reload();
+  await expect(page.locator(".pt-comments-row",{hasText:"updated draft"}).first()).toBeAttached();
+});

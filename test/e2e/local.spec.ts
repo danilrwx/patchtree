@@ -156,3 +156,18 @@ test("the funnel can hide deleted files", async ({ context, page }) => {
     });
   await expect(page.locator(".pt-tree-file.pt-st-deleted:visible")).toHaveCount(0);
 });
+
+test("colored diff keeps counts and removes the sign column in both layouts", async ({ context, page }) => {
+  const body = "--- a/demo.go\n+++ b/demo.go\n@@ -1,2 +1,2 @@\n package demo\n-const x = 1\n+const x = 2\n";
+  await context.route(URL, (route) => route.fulfill({ contentType: "text/plain; charset=utf-8", body }));
+  await page.goto(URL);
+  await expect(page.locator(".pt-file-header .pt-adds")).toHaveText("+1");
+  await expect(page.locator(".pt-file-header .pt-dels")).toHaveText(/[-−]1/);
+  await expect(page.locator(".pt-unified tr.pt-add td")).toHaveCount(3);
+  await expect(page.locator(".pt-unified .pt-word-add")).toHaveText("2");
+  await expect(page.locator(".pt-unified .pt-word-del")).toHaveText("1");
+  await page.locator("#pt-view-toggle").click();
+  await expect(page.locator(".pt-split .pt-del-code")).toHaveText("const x = 1");
+  await expect(page.locator(".pt-split .pt-add-code")).toHaveText("const x = 2");
+  await expect(page.locator(".pt-mark")).toHaveCount(0);
+});

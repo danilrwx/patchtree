@@ -45,6 +45,8 @@ export const [activeFile, setActiveFile] = createSignal("");
 // file-type / status filters driven by the funnel menu: extensions toggled off
 // live in hiddenExts (ext → true), plus per-status show flags
 export const [hiddenExts, setHiddenExts] = createStore<Record<string, boolean>>({});
+export const [onlyChanged,setOnlyChanged] = createSignal(false);
+export const [changedFiles,setChangedFiles] = createSignal(new Set<string>());
 export const [showViewed, setShowViewed] = createSignal(true);
 export const [showDeleted, setShowDeleted] = createSignal(true);
 
@@ -139,6 +141,8 @@ export interface SugPart {
 // components — a store signal instead of a window bridge now that everything
 // bundles together
 export interface ReviewApi {
+  react: import("./types").ReactTo;
+  localDraft: (id: string) => { read(): string; write(body: string): void; restore(): string };
   me: { id: unknown; name: string } | null;
   token: boolean;
   can: { resolve?: boolean; applySuggestion?: boolean; drafts?: boolean };

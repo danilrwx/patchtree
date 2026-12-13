@@ -1,0 +1,1214 @@
+[
+  {
+    "name": "Gruvbox Dark",
+    "palette": "1d2021 3c3836 504945 665c54 bdae93 d5c4a1 ebdbb2 fbf1c7 fb4934 fe8019 fabd2f b8bb26 8ec07c 83a598 d3869b d65d0e",
+    "system": "base16",
+    "variant": "dark"
+  },
+  {
+    "name": "Nord",
+    "palette": "2e3440 3b4252 434c5e 4c566a d8dee9 e5e9f0 eceff4 8fbcbb bf616a d08770 ebcb8b a3be8c 88c0d0 81a1c1 b48ead 5e81ac",
+    "system": "base16",
+    "variant": "dark"
+  },
+  {
+    "name": "Dracula",
+    "palette": "282a36 363948 44475a 6272a4 9ea8c7 f8f8f2 f8f8f2 ffffff ff5555 ffb86c f1fa8c 50fa7b 8be9fd 61bfff bd93f9 ff79c6",
+    "system": "base16",
+    "variant": "dark"
+  },
+  {
+    "name": "One Dark",
+    "palette": "282c34 353b45 3e4451 545862 565c64 abb2bf b6bdca c8ccd4 e06c75 d19a66 e5c07b 98c379 56b6c2 61afef c678dd be5046",
+    "system": "base16",
+    "variant": "dark"
+  },
+  {
+    "name": "Tomorrow Night",
+    "palette": "1d1f21 282a2e 373b41 969896 b4b7b4 c5c8c6 e0e0e0 ffffff cc6666 de935f f0c674 b5bd68 8abeb7 81a2be b294bb a3685a",
+    "system": "base16",
+    "variant": "dark"
+  },
+  {
+    "name": "Solarized Dark",
+    "palette": "002b36 073642 586e75 657b83 839496 93a1a1 eee8d5 fdf6e3 dc322f cb4b16 b58900 859900 2aa198 268bd2 6c71c4 d33682",
+    "system": "base16",
+    "variant": "dark"
+  },
+  {
+    "name": "Solarized Light",
+    "palette": "fdf6e3 eee8d5 93a1a1 839496 657b83 586e75 073642 002b36 dc322f cb4b16 b58900 859900 2aa198 268bd2 6c71c4 d33682",
+    "system": "base16",
+    "variant": "light"
+  },
+  {
+    "name": "Default Dark",
+    "palette": "181818 282828 383838 585858 b8b8b8 d8d8d8 e8e8e8 f8f8f8 ab4642 dc9656 f7ca88 a1b56c 86c1b9 7cafc2 ba8baf a16946",
+    "system": "base16",
+    "variant": "dark"
+  },
+  {
+    "name": "0x96f",
+    "system": "base24",
+    "variant": "dark",
+    "palette": "262427 3b393c 514f52 676567 7c7b7d fcfcfc eae9eb fcfcfc ff7272 fc9d6f ffca58 bcdf59 aee8f4 49cae4 a093e2 ff8787 1e1d1f 0f0e10 ff8787 ffd271 c6e472 baebf6 64d2e8 aea3e6"
+  },
+  {
+    "name": "3024 Day",
+    "system": "base24",
+    "variant": "light",
+    "palette": "f7f7f7 090300 5c5855 6e6a68 807d7b 928f8e a5a2a2 f7f7f7 db2d20 fded02 807d7c 01a252 b5e4f4 01a0e4 a16a94 6d1610 3d3a38 1e1d1c e8bbd0 4a4543 3a3432 cdab53 807d7c d6d5d4"
+  },
+  {
+    "name": "3024 Night",
+    "system": "base24",
+    "variant": "dark",
+    "palette": "090300 090300 5c5855 6e6a68 807d7b 928f8e a5a2a2 f7f7f7 db2d20 fded02 807d7c 01a252 b5e4f4 01a0e4 a16a94 6d1610 3d3a38 1e1d1c e8bbd0 4a4543 3a3432 cdab53 807d7c d6d5d4"
+  },
+  {
+    "name": "Adventure Time",
+    "system": "base24",
+    "variant": "dark",
+    "palette": "1e1c44 050404 4e7bbf 7893bf a3abbf cdc3bf f8dbc0 f5f4fb bc0013 e6741d 1896c6 49b117 6fa497 0f49c6 665992 5e0009 34527f 1a293f fc5e59 efc11a 9dff6e c8f9f3 1896c6 9a5952"
+  },
+  {
+    "name": "Alien Blood",
+    "system": "base24",
+    "variant": "dark",
+    "palette": "0f160f 112615 3c4711 46542a 506243 5a6f5c 647d75 73f990 7f2b26 707f23 00a9df 2f7e25 317f76 2f697f 47577e 3f1513 282f0b 141705 df8008 bde000 18e000 00dfc3 00a9df 0058df"
+  },
+  {
+    "name": "Alucard",
+    "system": "base24",
+    "variant": "light",
+    "palette": "fffbeb ceccc0 cfcfde 6c664b 4c4a3d 1f1f1f 1f1f1f 2c2b31 cb3a2a a34d14 846e15 14710a 036a96 644ac9 a3144d 792219 fdf8e2 f5f0da d74c3d 9e841a 198d0c 047fb4 7862d0 bf185a"
+  },
+  {
+    "name": "Argonaut",
+    "system": "base24",
+    "variant": "dark",
+    "palette": "0d0f18 222222 444444 727272 a1a1a1 d0d0d0 ffffff ffffff ff000f ffb900 0092ff 8ce00a 00d7eb 008df8 6c43a5 7f0007 2d2d2d 161616 ff273f ffd141 abe05a 67ffef 0092ff 9a5feb"
+  },
+  {
+    "name": "Arthur",
+    "system": "base24",
+    "variant": "dark",
+    "palette": "1c1c1c 3d352a 554444 6e5d59 88776e a19083 bbaa99 ddccbb cd5c5c e8ae5b 87ceeb 86af80 b0c4de 6495ed deb887 662e2e 382d2d 1c1616 cc5533 ffa75d 88aa22 b0c4de 87ceeb 996600"
+  },
+  {
+    "name": "Atelier Sulphurpool",
+    "system": "base24",
+    "variant": "dark",
+    "palette": "202746 202746 6b7394 767d9c 8188a4 8c92ac 979db4 f5f7ff c94922 c08b30 898ea4 ac9739 22a2c9 3d8fd1 6679cc 642411 474c62 232631 c76b29 5e6687 293256 9c637a 898ea4 dfe2f1"
+  },
+  {
+    "name": "Ayu Dark",
+    "system": "base24",
+    "variant": "dark",
+    "palette": "0b0e14 131721 202229 3e4b59 bfbdb6 e6e1cf ece8db f2f0e7 f07178 ff8f40 ffb454 aad94c 95e6cb 59c2ff d2a6ff e6b450 0a0d13 06070a f26d78 e6b673 7fd962 39bae6 73b8ff ddbcff"
+  },
+  {
+    "name": "Ayu Light",
+    "system": "base24",
+    "variant": "light",
+    "palette": "f8f9fa edeff1 d2d4d8 a0a6ac 8a9199 5c6166 4e5257 404447 f07171 fa8d3e f2ae49 6cbf49 4cbf99 399ee6 a37acc e6ba7e f9f9f9 ffffff ff7383 ffaa33 86b300 55b4d4 478acc b595d6"
+  },
+  {
+    "name": "Ayu Mirage",
+    "system": "base24",
+    "variant": "dark",
+    "palette": "1f2430 242936 323844 4a5059 707a8c cccac2 d9d7ce f3f4f5 f28779 ffad66 ffd173 d5ff80 95e6cb 73d0ff d4bfff f27983 171b24 1a1f29 ff6666 ffcc66 87d963 5ccfe6 80b0ff b692ff"
+  },
+  {
+    "name": "Banana Blueberry",
+    "system": "base24",
+    "variant": "dark",
+    "palette": "191322 16141e 485161 727985 9ca1a9 c6c9cd f1f1f1 feffff ff6a7e e5c62f 91fff3 00bc9b 55b6c1 22e8df dc3969 7f353f 303640 181b20 fd9ea1 f9e46a 97c378 bcf2fe 91fff3 da70d5"
+  },
+  {
+    "name": "Batman",
+    "system": "base24",
+    "variant": "dark",
+    "palette": "1b1d1e 1b1d1e 505354 6d6f6e 8a8c89 a7a8a3 c5c5be dadad5 e6db43 f3fd21 909495 c8be46 615f5e 737074 737271 736d21 353738 1a1b1c fff68d feed6c fff27c a2a2a5 909495 9a999d"
+  },
+  {
+    "name": "Birds Of Paradise",
+    "system": "base24",
+    "variant": "dark",
+    "palette": "2a1e1d 573d25 9a6b49 ab8664 bca280 cdbe9b dfdab7 fff9d4 be2d26 e99c29 b8d3ed 6ba08a 74a5ac 5a86ac ab80a6 5f1613 664730 332318 e84526 d0d04f 94d7ba 92ced6 b8d3ed d09dca"
+  },
+  {
+    "name": "Blazer",
+    "system": "base24",
+    "variant": "dark",
+    "palette": "0d1926 000000 262626 525252 7f7f7f acacac d9d9d9 ffffff b87a7a b8b87a bdbddb 7ab87a 7ab8b8 7a7ab8 b87ab8 5c3d3d 191919 0c0c0c dbbdbd dbdbbd bddbbd bddbdb bdbddb dbbddb"
+  },
+  {
+    "name": "Blue Berry Pie",
+    "system": "base24",
+    "variant": "dark",
+    "palette": "1c0b28 0a4b61 1f1637 534a5e 877e86 bbb2ad f0e7d5 0a6b7e 99236d e9b8a7 38163d 5bb0b2 7e82cc 90a5bc 9d53a7 4c1136 140e24 0a0712 c77171 793188 0a6b7e 5d5f71 38163d bc93b6"
+  },
+  {
+    "name": "Blue Matrix",
+    "system": "base24",
+    "variant": "dark",
+    "palette": "0f1115 101116 676767 7f7f7f 979797 afafaf c7c7c7 feffff ff567f fefc57 6871ff 00ff9b 75c1fe 00b0fe d47bfe 7f2b3f 444444 222222 ff6d67 fefb67 5ff967 5ffdff 6871ff d582eb"
+  },
+  {
+    "name": "Bluloco Dark",
+    "system": "base24",
+    "variant": "dark",
+    "palette": "1e2027 494f5c 60697a 7b8494 969faf b1bac9 ccd5e4 fefefe f71041 fc7e57 189ffd 23974a 366f99 285afe 8c62fd 7b0820 404651 202328 fb496d f6bd47 37bc58 4fabad 189ffd fb57f6"
+  },
+  {
+    "name": "Bluloco Light",
+    "system": "base24",
+    "variant": "light",
+    "palette": "f7f7f7 cbccd4 dddee8 a6a7ae 6f6f74 38383a 000000 1c1d21 c80d41 d44d16 1085d9 208839 1e4d7a 1d44dd 6d1bed 640620 93949a 494a4d fb496d b79326 34b253 5a7fac 1085d9 c00cb2"
+  },
+  {
+    "name": "Borland",
+    "system": "base24",
+    "variant": "dark",
+    "palette": "0000a4 4e4e4e 7c7c7c 989898 b5b5b5 d1d1d1 eeeeee ffffff ff6b60 ffffb6 b5dcfe a7ff60 c6c4fd 96cafd ff73fd 7f3530 525252 292929 ffb6b0 ffffcb ceffab dfdffe b5dcfe ff9cfe"
+  },
+  {
+    "name": "Breeze",
+    "system": "base24",
+    "variant": "dark",
+    "palette": "31363b 31363b 7f8c8d 9ba5a6 b7bebf d3d7d8 eff0f1 fcfcfc ed1515 f67400 3daee9 11d116 1abc9c 1d99f3 9b59b6 760a0a 545d5e 2a2e2f c0392b fdbc4b 1cdc9a 16a085 3daee9 8e44ad"
+  },
+  {
+    "name": "Broadcast",
+    "system": "base24",
+    "variant": "dark",
+    "palette": "2b2b2b 000000 323232 656565 989898 cbcbcb ffffff ffffff da4939 ffd24a 9fcef0 519f50 6e9cbe 6d9cbe d0d0ff 6d241c 212121 101010 ff7b6b ffff7c 83d182 a0cef0 9fcef0 ffffff"
+  },
+  {
+    "name": "Brogrammer",
+    "system": "base24",
+    "variant": "dark",
+    "palette": "131313 1f1f1f 2a3141 343d50 d6dae4 c1c8d7 e3e6ed ffffff f71118 ecb90f 0f80d5 2cc55d 0f80d5 2a84d2 4e59b7 7b080c 0a0a0a 020202 de342e f2bd09 1dd260 289af0 509bdc 524fb9"
+  },
+  {
+    "name": "Builtin Dark",
+    "system": "base24",
+    "variant": "dark",
+    "palette": "000000 000000 555555 6e6e6e 888888 a1a1a1 bbbbbb ffffff bb0000 bbbb00 5555ff 00bb00 00bbbb 0000bb bb00bb 5d0000 383838 1c1c1c ff5555 ffff55 55ff55 55ffff 5555ff ff55ff"
+  },
+  {
+    "name": "Builtin Light",
+    "system": "base24",
+    "variant": "light",
+    "palette": "ffffff 000000 555555 6e6e6e 888888 a1a1a1 bbbbbb ffffff bb0000 bbbb00 5555ff 00bb00 00bbbb 0000bb bb00bb 5d0000 383838 1c1c1c ff5555 ffff55 55ff55 55ffff 5555ff ff55ff"
+  },
+  {
+    "name": "Builtin Pastel Dark",
+    "system": "base24",
+    "variant": "dark",
+    "palette": "000000 4e4e4e 7c7c7c 989898 b5b5b5 d1d1d1 eeeeee ffffff ff6b60 ffffb6 b5dcfe a7ff60 c6c4fd 96cafd ff73fd 7f3530 525252 292929 ffb6b0 ffffcb ceffab dfdffe b5dcfe ff9cfe"
+  },
+  {
+    "name": "Builtin Solarized Dark",
+    "system": "base24",
+    "variant": "dark",
+    "palette": "002b36 073642 002b36 3b5a5d 778985 b2b8ad eee8d5 fdf6e3 dc322f b58900 839496 859900 2aa198 268bd2 d33682 6e1917 001c24 000e12 cb4b16 657b83 586e75 93a1a1 839496 6c71c4"
+  },
+  {
+    "name": "Builtin Solarized Light",
+    "system": "base24",
+    "variant": "light",
+    "palette": "fdf6e3 073642 002b36 3b5a5d 778985 b2b8ad eee8d5 fdf6e3 dc322f b58900 839496 859900 2aa198 268bd2 d33682 6e1917 001c24 000e12 cb4b16 657b83 586e75 93a1a1 839496 6c71c4"
+  },
+  {
+    "name": "Builtin Tango Dark",
+    "system": "base24",
+    "variant": "dark",
+    "palette": "000000 000000 545753 737772 939791 b3b7b0 d3d7cf ededec cc0000 c4a000 719ecf 4e9a05 05989a 3464a4 74507a 660000 383a37 1c1d1b ef2828 fce94e 8ae234 34e2e2 719ecf ad7ea7"
+  },
+  {
+    "name": "Builtin Tango Light",
+    "system": "base24",
+    "variant": "light",
+    "palette": "ffffff 000000 545753 737772 939791 b3b7b0 d3d7cf ededec cc0000 c4a000 719ecf 4e9a05 05989a 3464a4 74507a 660000 383a37 1c1d1b ef2828 fce94e 8ae234 34e2e2 719ecf ad7ea7"
+  },
+  {
+    "name": "Catppuccin Frappe",
+    "system": "base24",
+    "variant": "dark",
+    "palette": "303446 292c3c 414559 51576d 626880 c6d0f5 f2d5cf babbf1 e78284 ef9f76 e5c890 a6d189 81c8be 8caaee ca9ee6 eebebe 292c3c 232634 ea999c f2d5cf a6d189 99d1db 85c1dc f4b8e4"
+  },
+  {
+    "name": "Catppuccin Latte",
+    "system": "base24",
+    "variant": "light",
+    "palette": "eff1f5 e6e9ef ccd0da bcc0cc acb0be 4c4f69 dc8a78 7287fd d20f39 fe640b df8e1d 40a02b 179299 1e66f5 8839ef dd7878 e6e9ef dce0e8 e64553 dc8a78 40a02b 04a5e5 209fb5 ea76cb"
+  },
+  {
+    "name": "Catppuccin Macchiato",
+    "system": "base24",
+    "variant": "dark",
+    "palette": "24273a 1e2030 363a4f 494d64 5b6078 cad3f5 f4dbd6 b7bdf8 ed8796 f5a97f eed49f a6da95 8bd5ca 8aadf4 c6a0f6 f0c6c6 1e2030 181926 ee99a0 f4dbd6 a6da95 91d7e3 7dc4e4 f5bde6"
+  },
+  {
+    "name": "Catppuccin Mocha",
+    "system": "base24",
+    "variant": "dark",
+    "palette": "1e1e2e 181825 313244 45475a 585b70 cdd6f4 f5e0dc b4befe f38ba8 fab387 f9e2af a6e3a1 94e2d5 89b4fa cba6f7 f2cdcd 181825 11111b eba0ac f5e0dc a6e3a1 89dceb 74c7ec f5c2e7"
+  },
+  {
+    "name": "Cerulean Signal Dark",
+    "system": "base24",
+    "variant": "dark",
+    "palette": "101722 131c29 173a5a 8fa0b5 aab8ca dce6f2 f1f6fc f7f9fc ff8a9a f5a35c e2c85f 70e1b0 58d9df 7dd3ff ff74d4 d59b7d 0b111a 060a0f ff9cac f4dc76 8be7bd 72e7eb 9adfff ff8bdd"
+  },
+  {
+    "name": "Cerulean Signal Light",
+    "system": "base24",
+    "variant": "light",
+    "palette": "f7f9fc eef4fb dde7f1 637287 566579 232b38 202b3a 141d2a b4233d 9a4f00 6f6300 17795e 00727e 006fa8 a0007d 7a4e3c fbfdff ffffff c7354d 7b6500 247b4e 007787 0078b5 b5149e"
+  },
+  {
+    "name": "Chalk",
+    "system": "base24",
+    "variant": "dark",
+    "palette": "151515 202020 303030 505050 b0b0b0 d0d0d0 e0e0e0 f5f5f5 fa859c ea9971 ddb26f a1bb54 10bcad 5ab9ed db8fea deaf8f 0b0b0b 060606 fb9fb1 eda987 acc267 12cfc0 6fc2ef e1a3ee"
+  },
+  {
+    "name": "Chalkboard",
+    "system": "base24",
+    "variant": "dark",
+    "palette": "29262f 000000 323232 5b5b5b 858585 afafaf d9d9d9 ffffff c37372 c2c372 aaaadb 72c373 72c2c3 7372c3 c372c2 613939 212121 101010 dbaaaa dadbaa aadbaa aadadb aaaadb dbaada"
+  },
+  {
+    "name": "Challenger Deep",
+    "system": "base24",
+    "variant": "dark",
+    "palette": "1e1c31 141127 565575 6a6c8a 7e84a0 929bb6 a6b3cc cbe3e7 ff5458 ffb378 91ddff 62d196 63f2f1 65b2ff 906cff 7f2a2c 39384e 1c1c27 ff8080 ffe9aa 95ffa4 aaffe4 91ddff c991e1"
+  },
+  {
+    "name": "Ciapre",
+    "system": "base24",
+    "variant": "dark",
+    "palette": "181c27 181818 555555 6b685f 817c69 978f73 ada37e f3f3f3 800009 cc8a3e 2f97c6 48513b 5b4f4a 566d8c 724c7c 400004 383838 1c1c1c ab3834 dcde7b a6a65d f3dab1 2f97c6 d33060"
+  },
+  {
+    "name": "CLRS",
+    "system": "base24",
+    "variant": "light",
+    "palette": "ffffff 000000 545753 6b6d6a 838482 9a9b9a b2b2b2 ededec f72729 f96f1c 156ffe 32895c 32c2c0 125ccf 9f00bc 7b1314 383a37 1c1d1b fb0416 fcd627 2cc631 39d5ce 156ffe e800b0"
+  },
+  {
+    "name": "Cobalt Neon",
+    "system": "base24",
+    "variant": "dark",
+    "palette": "142838 142630 fff688 eeca92 dd9e9c cc72a6 ba45b1 8ff586 ff2320 e9e75c 3c7dd2 3aa5ff 8ff586 8ff586 781aa0 7f1110 aaa45a 55522d d4312e e9f06d 8ff586 6cbc67 3c7dd2 8230a7"
+  },
+  {
+    "name": "Cobalt2",
+    "system": "base24",
+    "variant": "dark",
+    "palette": "122637 000000 555555 6e6e6e 888888 a1a1a1 bbbbbb ffffff ff0000 fee409 5555ff 37dd21 00bbbb 1460d2 ff005d 7f0000 383838 1c1c1c f40d17 ecc809 3bcf1d 6ae3f9 5555ff ff55ff"
+  },
+  {
+    "name": "Crayon Pony Fish",
+    "system": "base24",
+    "variant": "dark",
+    "palette": "140607 2a1a1c 3c2a2e 473438 523e43 5d484e 685259 af949d 90002a aa301b cfc9ff 579523 e8a766 8b87af 682e50 480015 281c1e 140e0f c5245c c7371d 8dff56 ffceae cfc9ff fb6cb9"
+  },
+  {
+    "name": "Cyberdyne",
+    "system": "base24",
+    "variant": "dark",
+    "palette": "151144 080808 2d2d2d 5e5e5e 8f8f8f c0c0c0 f1f1f1 feffff ff8272 d2a700 c1e3fe 00c172 6bffdc 0071cf ff8ffd 7f4139 1e1e1e 0f0f0f ffc4bd fefdd5 d6fcb9 e5e6fe c1e3fe ffb1fe"
+  },
+  {
+    "name": "Dark Plus",
+    "system": "base24",
+    "variant": "dark",
+    "palette": "0e0e0e 000000 666666 858585 a5a5a5 c5c5c5 e5e5e5 e5e5e5 cd3131 e5e510 3b8eea 0dbc79 11a8cd 2472c8 bc3fbc 661818 444444 222222 f14c4c f5f543 23d18b 29b8db 3b8eea d670d6"
+  },
+  {
+    "name": "Deep Oceanic Next",
+    "system": "base24",
+    "variant": "dark",
+    "palette": "001c1f 002931 003640 004852 0093a3 d4e1e8 e0e9ef f2f7f9 d3464d e37552 f3b863 63b784 4fb7ae 568ccf 8b66d6 d0658e 1f2628 2a2f30 ff6670 ffe08a 72e1a6 4de3e3 5caeff b788ff"
+  },
+  {
+    "name": "deep",
+    "system": "base24",
+    "variant": "dark",
+    "palette": "080808 000000 535353 767676 999999 bcbcbc dfdfdf fffefe d60005 d9bc25 9fa8fe 1cd815 4fd2d9 5665fe af51d9 6b0002 373737 1b1b1b fb0006 fedc2b 21fe17 8cf9fe 9fa8fe e099fe"
+  },
+  {
+    "name": "Desert",
+    "system": "base24",
+    "variant": "dark",
+    "palette": "333333 4d4d4d 555555 7d776c a59984 cdbb9b f5deb3 ffffff ff2b2b f0e68c 87ceff 98fb98 ffa0a0 cd853f ffdead 7f1515 383838 1c1c1c ff5555 ffff55 55ff55 ffd700 87ceff ff55ff"
+  },
+  {
+    "name": "Dimmed Monokai",
+    "system": "base24",
+    "variant": "dark",
+    "palette": "1e1e1e 3a3c43 888987 949593 a0a2a0 acafac b8bcb9 fcffb8 be3e48 c4a535 176ce3 869a3a 568ea3 4e76a1 855b8d 5f1f24 5a5b5a 2d2d2d fb001e c37033 0e712e 2d6f6c 176ce3 fb0067"
+  },
+  {
+    "name": "Dracula · Base24",
+    "system": "base24",
+    "variant": "dark",
+    "palette": "282a36 21222c 44475a 6272a4 9ea8c7 f8f8f2 f8f8f2 ffffff ff5555 ffb86c f1fa8c 50fa7b 8be9fd bd93f9 ff79c6 993333 1e2029 16171d ff6e6e ffffa5 69ff94 a4ffff d6acff ff92df"
+  },
+  {
+    "name": "Earthsong",
+    "system": "base24",
+    "variant": "dark",
+    "palette": "282420 111417 665e54 857769 a5917e c5ab93 e5c5a9 f6f6ec c84134 f4ae2e 5ed9ff 84c44b 4f9452 1397b9 d0623c 64201a 443e38 221f1c ff6459 dfd561 97e035 83ef88 5ed9ff ff9168"
+  },
+  {
+    "name": "Eldritch",
+    "system": "base24",
+    "variant": "dark",
+    "palette": "212337 323449 3b4261 7081d0 a1abe0 ebfafa f0f2f4 ffffff f16c75 f7c67f f1fc79 37f499 04d1f9 39ddfd a48cf2 f265b5 171928 0e0f1a f89a9d f9e9a1 6fffc1 6ce9ff 7ae9ff d4b3ff"
+  },
+  {
+    "name": "Elemental",
+    "system": "base24",
+    "variant": "dark",
+    "palette": "21211c 3c3b30 545444 5f5d50 6a665c 756f68 807974 fff1e8 97280f 7f7110 78d8d8 479942 387f58 497f7d 7e4e2e 4b1407 38382d 1c1c16 df502a d69827 60e06f 58d598 78d8d8 cd7c53"
+  },
+  {
+    "name": "Elementary",
+    "system": "base24",
+    "variant": "dark",
+    "palette": "181818 242424 4a4a4a 737373 9c9c9c c5c5c5 eeeeee 8c00eb d61b15 fdb40b 0855fe 59a413 2594e0 053a8c e40038 6b0d0a 313131 181818 fb1b18 fdc70e 6ac118 3ea7fc 0855fe fb004f"
+  },
+  {
+    "name": "Embarcadero",
+    "system": "base24",
+    "variant": "dark",
+    "palette": "252a2f 43474c 616568 7f8285 9ea0a2 bcbdc0 dadbdb f8f8f8 ed5d86 ffcb3d eb824d 20c290 02efef 4080d0 a070d0 50509f 373742 717188 f57d9a ffe089 a0d0a0 40c0c0 80b0f0 c090f0"
+  },
+  {
+    "name": "ENCOM",
+    "system": "base24",
+    "variant": "dark",
+    "palette": "000000 000000 555555 6e6e6e 888888 a1a1a1 bbbbbb ffffff 9f0000 ffcf00 0000ff 008b00 008b8b 0081ff bc00ca 4f0000 383838 1c1c1c ff0000 ffff00 00ee00 00cdcd 0000ff ff00ff"
+  },
+  {
+    "name": "Espresso Libre",
+    "system": "base24",
+    "variant": "dark",
+    "palette": "2a211c 000000 545753 737772 939791 b3b7b0 d3d7cf ededec cc0000 efe43a 43a8ed 1a921c 05989a 0066ff c5656b 660000 383a37 1c1d1b ef2828 fffa5c 9aff87 34e2e2 43a8ed ff8089"
+  },
+  {
+    "name": "Espresso",
+    "system": "base24",
+    "variant": "dark",
+    "palette": "262626 343434 535353 797979 a0a09f c7c7c5 eeeeec ffffff d25151 ffc66d 8ab7d9 a5c261 bed6ff 6c99bb d197d9 692828 373737 1b1b1b f00c0c e1e38b c2e075 dcf3ff 8ab7d9 efb5f7"
+  },
+  {
+    "name": "Fideloper",
+    "system": "base24",
+    "variant": "dark",
+    "palette": "282f32 282f32 092027 415050 79817a b1b1a3 e9e2cd fcf4de ca1d2c b7aa9a 7c84c4 edb7ab 309185 2e78c1 c0226e 650e16 06151a 030a0d d35f5a a86571 d35f5a 81908f 7c84c4 5b5db2"
+  },
+  {
+    "name": "Firefox Dev",
+    "system": "base24",
+    "variant": "dark",
+    "palette": "0e1011 002731 001e26 374d53 6e7d81 a5acae dcdcdc e2e2e2 e63853 a57705 006fc0 5eb83c 4b73a2 359ddf d75cff 731c29 001419 000a0c e1003f cc9308 1d9000 005794 006fc0 a200da"
+  },
+  {
+    "name": "Fish Tank",
+    "system": "base24",
+    "variant": "dark",
+    "palette": "222436 03063c 6c5a30 8c7f63 aca496 ccc9c9 eceffc f6ffec c60049 fdcd5e b1bdf9 abf157 968662 525fb8 976f81 630024 483c20 241e10 d94a8a fee6a8 daffa8 a4bc86 b1bdf9 fda4cc"
+  },
+  {
+    "name": "Flat",
+    "system": "base24",
+    "variant": "dark",
+    "palette": "082845 1d2845 2e2e45 444e5b 68717b 8c939a b0b6ba e7eced a82320 e58d11 3c7dd2 2d9440 2c9370 3167ac 781aa0 541110 002240 001629 d4312e e5be0c 32a548 35b387 3c7dd2 8230a7"
+  },
+  {
+    "name": "Flatland",
+    "system": "base24",
+    "variant": "dark",
+    "palette": "1c1e20 1c1d19 1c1d19 545552 8d8e8b c5c6c4 fefffe fefffe f18238 f3ef6d 61b8d0 9ed264 d53864 4f96be 695abb 78411c 121310 090908 d12a24 ff8948 a7d32c d53864 61b8d0 695abb"
+  },
+  {
+    "name": "Flexoki Dark",
+    "system": "base24",
+    "variant": "dark",
+    "palette": "100f0f 1c1b1a 282726 575653 878580 cecdc3 e6e4d9 fffcf0 d14d41 da702c d0a215 879a39 3aa99f 4385be 8b7ec8 ce5d97 1c1b1a 000000 af3029 bc5215 ad8301 66800b 24837b 205ea6"
+  },
+  {
+    "name": "Flexoki Light",
+    "system": "base24",
+    "variant": "light",
+    "palette": "fffcf0 f2f0e5 e6e4d9 cecdc3 9f9d96 403e3c 282726 100f0f af3029 bc5215 ad8301 66800b 24837b 205ea6 5e409d a02f6f f2f0e5 ffffff d14d41 da702c d0a215 879a39 3aa99f 4385be"
+  },
+  {
+    "name": "Floraverse",
+    "system": "base24",
+    "variant": "dark",
+    "palette": "0e0c15 08002e 331e4d 634e67 937f82 c3af9d f3e0b8 fff5db 64002c cd751c 40a4cf 5d731a 42a38c 1d6da1 b7077e 320016 221433 110a19 d02063 fac357 b4ce59 62caa8 40a4cf f12aae"
+  },
+  {
+    "name": "Forest Blue",
+    "system": "base24",
+    "variant": "dark",
+    "palette": "051519 333333 3d3d3d 666361 8f8a85 b8b1a9 e2d8cd e2d8cd f8818e 1a8d63 39a7a2 92d3a2 31658c 8ed0ce 5e468c 7c4047 282828 141414 fb3d66 2fc859 6bb48d 6096bf 39a7a2 7e62b3"
+  },
+  {
+    "name": "Framer",
+    "system": "base24",
+    "variant": "dark",
+    "palette": "111111 141414 414141 636363 868686 a9a9a9 cccccc ffffff ff5555 ffcc33 33bbff 98ec65 88ddff 00aaff aa88ff 7f2a2a 2b2b2b 151515 ff8888 ffd966 b6f292 bbecff 33bbff cebbff"
+  },
+  {
+    "name": "Front End Delight",
+    "system": "base24",
+    "variant": "dark",
+    "palette": "1b1b1d 242426 5eac6c 71ac7c 85ac8c 98ac9c acacac 8b735a f8501a f9761d 3393c9 565746 3ba0a5 2c70b7 f02d4e 7c280d 3e7248 1f3924 f64319 fcc224 74eb4c 4ebce5 3393c9 e75e4e"
+  },
+  {
+    "name": "Fun Forrest",
+    "system": "base24",
+    "variant": "dark",
+    "palette": "241200 000000 7e6954 957f58 ad955c c5ab60 ddc165 ffe9a3 d5252b bd8a13 7cc9ce 909b00 d98112 4698a2 8c4231 6a1215 544638 2a231c e4591b ffca1b bfc659 e6a96b 7cc9ce d16349"
+  },
+  {
+    "name": "Galaxy",
+    "system": "base24",
+    "variant": "dark",
+    "palette": "1c2836 000000 555555 6e6e6e 888888 a1a1a1 bbbbbb ffffff f9555f fdba29 fdf029 20af89 1e9ee6 589cf5 934d95 7c2a2f 383838 1c1c1c fa8b8e ffff55 34bb99 3978bb 589cf5 e75598"
+  },
+  {
+    "name": "Github Dark Colorblind",
+    "system": "base24",
+    "variant": "dark",
+    "palette": "0d1117 161b22 484f58 6e7681 8b949e c9d1d9 f0f6fc ffffff fdac54 79c0ff bb8009 a5d6ff a5d6ff d2a8ff ec8e2c fdac54 010409 000000 ec8e2c d29922 58a6ff 33b3ae 58a6ff bc8cff"
+  },
+  {
+    "name": "Github Dark Dimmed",
+    "system": "base24",
+    "variant": "dark",
+    "palette": "22272e 2d333b 545d68 636e7b 768390 adbac7 cdd9e5 ffffff f69d50 6cb6ff ae7c14 96d0ff 8ddb8c dcbdfb f47067 ff938a 1c2128 000000 f47067 c69026 57ab5a 33b3ae 539bf5 b083f0"
+  },
+  {
+    "name": "Github Dark High Contrast",
+    "system": "base24",
+    "variant": "dark",
+    "palette": "0a0c10 272b33 7a828e 9ea7b3 bdc4cc f0f3f6 ffffff ffffff ffb757 91cbff e09b13 addcff 72f088 dbb7ff ff9492 ffb1af 010409 000000 ff9492 f0b72f 26cd4d 33b3ae 71b7ff cb9eff"
+  },
+  {
+    "name": "Github Dark",
+    "system": "base24",
+    "variant": "dark",
+    "palette": "0d1117 161b22 30363d 9198a1 9198a1 e6edf3 f0f6fc ffffff ffa657 79c0ff ffa657 a5d6ff 7ee787 58a6ff ff7b72 ffa198 010409 161b22 f85149 d29922 3fb950 7ee787 58a6ff ffa657"
+  },
+  {
+    "name": "Github Light Colorblind",
+    "system": "base24",
+    "variant": "light",
+    "palette": "ffffff f6f8fa afb8c1 8c959f 6e7781 424a53 32383f 24292f 8a4600 0550ae bf8700 0a3069 0550ae 8250df b35900 6f3800 24292f 000000 f79939 d4a72c 54aeff 49bcb7 54aeff c297ff"
+  },
+  {
+    "name": "Github Light High Contrast",
+    "system": "base24",
+    "variant": "light",
+    "palette": "ffffff e7ecf0 acb6c0 88929d 66707b 343b43 20252c 0e1116 702c00 023b95 956400 032563 024c1a 622cbc a0111f 6e011a 0e1116 000000 ee5a5d b58407 26a148 49bcb7 368cf9 a371f7"
+  },
+  {
+    "name": "Github Light",
+    "system": "base24",
+    "variant": "light",
+    "palette": "ffffff f6f8fa d0d7de 59636e 59636e 1f2328 24292f 000000 953800 0550ae 953800 0a3069 116329 0969da cf222e 82071e f6f8fa d0d7de cf222e 9a6700 1a7f37 116329 0969da 953800"
+  },
+  {
+    "name": "Grape",
+    "system": "base24",
+    "variant": "dark",
+    "palette": "161423 2d283e 58506a 696377 7b7785 8c8a92 9e9ea0 a188f7 ec2160 8ddc1f a9bbeb 1fa91b 3added 487cf4 8c35c8 761030 3a3546 1d1a23 f0719a b2dc87 52a95d 9ce3ea a9bbeb ac81c1"
+  },
+  {
+    "name": "Gruvbox Dark · Base24",
+    "system": "base24",
+    "variant": "dark",
+    "palette": "282828 3c3836 504945 665c54 928374 ebdbb2 fbf1c7 f9f5d7 cc241d d65d0e d79921 98971a 689d6a 458588 b16286 9d0006 2a2520 1d1d1d fb4934 fabd2f b8bb26 8ec07c 83a598 d3869b"
+  },
+  {
+    "name": "Gruvbox Light",
+    "system": "base24",
+    "variant": "light",
+    "palette": "fbf1c7 ebdbb2 d5c4a1 bdae93 7c6f64 3c3836 282828 1d2021 cc241d d65d0e d79921 98971a 689d6a 458588 b16286 9d0006 f9f6d7 fbf9e4 9d0006 b57614 79740e 427b58 076678 8f3f71"
+  },
+  {
+    "name": "Hacktober",
+    "system": "base24",
+    "variant": "dark",
+    "palette": "141414 191918 2c2b2a 5d5b59 8e8c88 bfbdb7 f1eee7 ffffff b34538 d08949 5389c5 587744 ac9166 206ec5 864651 59221c 1d1c1c 0e0e0e b33323 c75a22 42824a ebc587 5389c5 e795a5"
+  },
+  {
+    "name": "Hardcore",
+    "system": "base24",
+    "variant": "dark",
+    "palette": "111111 141414 414141 636363 868686 a9a9a9 cccccc ffffff ff5555 ffcc33 33bbff 98ec65 88ddff 00aaff aa88ff 7f2a2a 0a0a0a 060606 ff8888 ffd966 b6f292 bbecff 33bbff cebbff"
+  },
+  {
+    "name": "Highway",
+    "system": "base24",
+    "variant": "dark",
+    "palette": "212224 000000 5c4f49 807672 a49e9b c8c5c4 ededed fefffe cf0d17 ffca3d 4fc2fd 128033 384563 006ab3 6a2674 67060b 3d3430 1e1a18 ef7d17 fff11f b1d130 5c4f49 4fc2fd de0070"
+  },
+  {
+    "name": "Hipster Green",
+    "system": "base24",
+    "variant": "dark",
+    "palette": "0f0a05 000000 666666 7c7c7c 929292 a8a8a8 bfbfbf e5e5e5 b6204a bebe00 0000ff 00a600 00a6b2 246db2 b200b2 5b1025 444444 222222 e50000 e5e500 86a83e 00e5e5 0000ff e500e5"
+  },
+  {
+    "name": "Hivacruz",
+    "system": "base24",
+    "variant": "dark",
+    "palette": "132537 202746 6b7394 767d9c 8188a4 8c92ac 979db4 f5f7ff c94922 c08b30 898ea4 ac9739 22a2c9 3d8fd1 6679cc 642411 474c62 232631 c76b29 5e6687 73ad43 9c637a 898ea4 dfe2f1"
+  },
+  {
+    "name": "Homebrew",
+    "system": "base24",
+    "variant": "dark",
+    "palette": "000000 000000 666666 7c7c7c 929292 a8a8a8 bfbfbf e5e5e5 990000 999900 0000ff 00a600 00a6b2 0000b2 b200b2 4c0000 444444 222222 e50000 e5e500 00d900 00e5e5 0000ff e500e5"
+  },
+  {
+    "name": "Hopscotch",
+    "system": "base24",
+    "variant": "dark",
+    "palette": "322931 322931 797379 898388 999498 a9a4a8 b9b5b8 ffffff dd464c fdcc59 989498 8fc13e 149b93 1290bf c85e7c 6e2326 504c50 282628 fd8b19 5c545b 433b42 b33508 989498 d5d3d5"
+  },
+  {
+    "name": "Hurtado",
+    "system": "base24",
+    "variant": "dark",
+    "palette": "000000 575757 252525 4e4e4e 787878 a1a1a1 cbcbcb dbdbdb ff1b00 fbe74a 89bdff a5df55 85e9fe 486387 fc5ef0 7f0d00 181818 0c0c0c d41c00 fbe749 a5df55 85e9fe 89bdff bf00c0"
+  },
+  {
+    "name": "Hybrid",
+    "system": "base24",
+    "variant": "dark",
+    "palette": "161718 2a2e33 1d1e21 434446 696b6b 8f9190 b5b8b6 5a6169 b74d50 e3b55e 4b6b88 b3be5a 7fbeb3 6d90b0 a07eab 5b2628 131416 090a0b 8c2d32 e5894f 788331 4d7b73 4b6b88 6e4f79"
+  },
+  {
+    "name": "IC-Green-PPL",
+    "system": "base24",
+    "variant": "dark",
+    "palette": "2c2c2c 014401 025c02 3b843e 74ad7a add5b6 e6fef2 e0f1dc fe2635 76a830 2efaeb 41a638 3ca078 2ec3b9 50a096 7f131a 013d01 001e00 b4fa5c dafa87 aefa86 3cfac8 2efaeb 50fafa"
+  },
+  {
+    "name": "IC-Orange-PPL",
+    "system": "base24",
+    "variant": "dark",
+    "palette": "262626 000000 6a4e29 8f6c41 b48b59 d9a971 ffc88a f9f9fe c03900 caae00 ffbd54 a3a900 f79400 bd6c00 fb5d00 601c00 46341b 231a0d ff8b67 ffe36e f6ff3f c59752 ffbd54 fc874f"
+  },
+  {
+    "name": "Idea",
+    "system": "base24",
+    "variant": "dark",
+    "palette": "202020 acacac fffefe c5c5c5 8b8b8b 515151 171717 171717 fb5255 ccb343 6c9bed 98b61b 248886 437ee6 9d73b0 7d292a aaa9a9 555454 fc6f72 ffff0a 98b61b 248886 6c9bed fc7efe"
+  },
+  {
+    "name": "Idle Toes",
+    "system": "base24",
+    "variant": "dark",
+    "palette": "323232 323232 535353 797979 a0a09f c7c7c5 eeeeec ffffff d25252 ffc66d 5eb7f7 7fe173 bed6ff 4098ff f57fff 692929 373737 1b1b1b f07070 ffe48b 9dff90 dcf4ff 5eb7f7 ff9dff"
+  },
+  {
+    "name": "Jackie Brown",
+    "system": "base24",
+    "variant": "dark",
+    "palette": "2c1c15 2c1d16 666666 7c7c7c 929292 a8a8a8 bfbfbf e5e5e5 ef5734 bdbe00 0000ff 2baf2b 00acee 246db2 cf5ec0 772b1a 444444 222222 e50000 e5e500 86a83e 00e5e5 0000ff e500e5"
+  },
+  {
+    "name": "Japanesque",
+    "system": "base24",
+    "variant": "dark",
+    "palette": "1d1d1d 343835 585a58 80827f a8aaa7 d0d2ce f9faf6 b1b5ae ce3e60 e8b32a 135879 7bb75b 389aac 4c99d3 a57fc4 671f30 3a3c3a 1d1e1d d18ea6 77592e 767e2b 76bbca 135879 5f4190"
+  },
+  {
+    "name": "Jellybeans",
+    "system": "base24",
+    "variant": "dark",
+    "palette": "121212 929292 bdbdbd c5c5c5 cdcdcd d5d5d5 dedede ffffff e27373 ffba7b b1d8f6 93b979 00988e 97bedc e1c0fa 713939 7e7e7e 3f3f3f ffa1a1 ffdca0 bddeab 1ab2a8 b1d8f6 fbdaff"
+  },
+  {
+    "name": "Jet Brains Darcula",
+    "system": "base24",
+    "variant": "dark",
+    "palette": "202020 000000 555555 6b6b6b 818181 979797 adadad eeeeee fa5355 c2c300 6d9df1 126e00 33c2c1 4581eb fa54ff 7d292a 383838 1c1c1c fb7172 ffff00 67ff4f 60d3d1 6d9df1 fb82ff"
+  },
+  {
+    "name": "Kanagawa Dragon",
+    "system": "base24",
+    "variant": "dark",
+    "palette": "181616 282727 393836 625e5a 737c73 c5c9c5 c8c093 c5c9c5 c4746e b6927b c4b28a 8a9a7b 8ea4a2 8ba4b0 a292a3 b98d7b 12120f 0d0c0c e46876 e6c384 87a987 7aa89f 7fb4ca 938aa9"
+  },
+  {
+    "name": "Kibble",
+    "system": "base24",
+    "variant": "dark",
+    "palette": "0e100a 4d4d4d 5a5a5a 7c777c 9e959e c0b3c0 e2d1e3 ffffff c70031 d8e30e 97a4f7 29cf13 0798ab 3449d1 8400ff 630018 3c3c3c 1e1e1e f01578 f3f79e 6ce05c 68f2e0 97a4f7 c495f0"
+  },
+  {
+    "name": "Lab Fox",
+    "system": "base24",
+    "variant": "dark",
+    "palette": "2e2e2e 2e2e2e 454545 737373 a1a2a2 cfd0d0 feffff feffff fc6d26 fca121 db501f 3eb383 6e49cb db3b21 380d75 7e3613 2e2e2e 171717 ff6517 fca012 52e9a8 7d53e7 db501f 441090"
+  },
+  {
+    "name": "Laser",
+    "system": "base24",
+    "variant": "dark",
+    "palette": "030d18 616161 8e8e8e a6a6a6 bfbfbf d8d8d8 f1f1f1 feffff ff8272 09b4bd f92883 b4fa72 d0d1fe fed300 ff8ffd 7f4139 5e5e5e 2f2f2f ffc4bd fefdd5 d6fcb9 e5e6fe f92883 ffb1fe"
+  },
+  {
+    "name": "Later This Evening",
+    "system": "base24",
+    "variant": "dark",
+    "palette": "212121 313131 4f4f4f 6f6f6f 8c8c8c a6a6a6 bfbfbf d9d9d9 d35a5f e5af89 e5d289 afba66 91beb6 a0b9d5 bf92d5 692d2f 2d2f2f 161717 d3222e e4bd39 aabb39 5fbfad 6599d5 aa52d5"
+  },
+  {
+    "name": "Lavandula",
+    "system": "base24",
+    "variant": "dark",
+    "palette": "050014 230045 372c46 463c53 554d61 645d6f 736e7d 8c91fa 7c1525 7f6f49 8e86df 337e6f 57767f 4f4a7f 593f7e 3e0a12 241d2e 120e17 df5066 e0c286 52e0c4 9ad3df 8e86df a675df"
+  },
+  {
+    "name": "Lichen Chartreuse Dark",
+    "system": "base24",
+    "variant": "dark",
+    "palette": "151613 1c1e1a 3e5123 899282 a0a598 e0e5da ecefe7 fcfcfa e28b82 d5ad73 b2d084 83bda5 9cc6c9 78adc4 bfa6d4 d2a0b2 10110e 0a0b09 e28b82 d5ad73 cfe4ae 97c9c9 a3b8c2 d2a0b2"
+  },
+  {
+    "name": "Lichen Chartreuse Light",
+    "system": "base24",
+    "variant": "light",
+    "palette": "f5f7f2 ecefe7 cfe4ae 687161 4e5149 2d302b 232420 151613 a34740 8b5d27 506b29 2f7462 356569 356e8a 6e5689 8a4f67 fcfcfa ffffff a34740 875e20 506b29 3f6464 3b6d86 8a4f67"
+  },
+  {
+    "name": "Lovelace",
+    "system": "base24",
+    "variant": "dark",
+    "palette": "1d1f28 282a36 414458 707281 9fa0aa ceced3 fdfdfd bebec1 f37f97 f2a272 556fff 5adecd 79e6f3 8897f4 c574dd 793f4b 2b2d3a 15161d ff4971 ff8037 18e3c8 3fdcee 556fff b043d1"
+  },
+  {
+    "name": "Man Page",
+    "system": "base24",
+    "variant": "light",
+    "palette": "fef49c 000000 666666 7f7f7f 999999 b2b2b2 cccccc e5e5e5 cc0000 999900 0000ff 00a600 00a6b2 0000b2 b200b2 660000 444444 222222 e50000 e5e500 00d900 00e5e5 0000ff e500e5"
+  },
+  {
+    "name": "Material Dark",
+    "system": "base24",
+    "variant": "dark",
+    "palette": "222221 212121 424242 6d6d6d 989898 c3c3c3 eeeeee d8d8d8 b7141e f5971d 53a4f3 457b23 0e707c 134eb2 550087 5b0a0f 2c2c2c 161616 e83a3f fee92e 7aba39 26bad1 53a4f3 a94dbb"
+  },
+  {
+    "name": "Material",
+    "system": "base24",
+    "variant": "light",
+    "palette": "eaeaea 212121 424242 6d6d6d 989898 c3c3c3 eeeeee d8d8d8 b7141e f5971d 53a4f3 457b23 0e707c 134eb2 550087 5b0a0f 2c2c2c 161616 e83a3f fee92e 7aba39 26bad1 53a4f3 a94dbb"
+  },
+  {
+    "name": "Mathias",
+    "system": "base24",
+    "variant": "dark",
+    "palette": "000000 000000 555555 7c7c7c a3a3a3 cacaca f2f2f2 ffffff e52222 fc951e 5555ff a6e32d 67d9f0 c48dff fa2573 721111 383838 1c1c1c ff5555 ffff55 55ff55 55ffff 5555ff ff55ff"
+  },
+  {
+    "name": "Medallion",
+    "system": "base24",
+    "variant": "dark",
+    "palette": "1d1808 000000 5e5118 786d38 938958 aea578 c9c199 fed597 b54c00 d2bd25 abb8ff 7c8a16 906b25 606baf 8b5990 5a2600 3e3610 1f1b08 ff9148 ffe449 b1c93a ffbb51 abb8ff fe9fff"
+  },
+  {
+    "name": "Mission Brogue",
+    "system": "base24",
+    "variant": "dark",
+    "palette": "283139 3b4954 4d606f 60778a 788ea1 93a5b4 abb9c4 e7ebee efa9a9 f2db78 e0b88a 8cd4b0 93dfec a2c5fd ccb7db 8e9ecb 3e3e3b 79797a f6bfbf fff0b2 b5e090 b2f0fd c3d9fd e3c3e6"
+  },
+  {
+    "name": "Misterioso",
+    "system": "base24",
+    "variant": "dark",
+    "palette": "2d3743 000000 555555 787877 9b9b9a bebebd e1e1e0 ffffff ff4242 ffad29 23d7d7 74af68 23d7d7 338f86 9413e5 7f2121 383838 1c1c1c ff3242 ffb929 74cd68 00ede1 23d7d7 ff37ff"
+  },
+  {
+    "name": "Molokai",
+    "system": "base24",
+    "variant": "dark",
+    "palette": "121212 121212 555555 6e6e6e 888888 a1a1a1 bbbbbb ffffff fa2573 dfd460 00afff 97e123 42a7cf 0f7fcf 8700ff 7d1239 383838 1c1c1c f5669c fef26c b0e05e 50cdfe 00afff af87ff"
+  },
+  {
+    "name": "Mona Lisa",
+    "system": "base24",
+    "variant": "dark",
+    "palette": "110b0d 341a0d 874227 a26734 be8c41 dab14e f6d75c ffe597 9b281b c26e27 9eb2b3 626132 588056 515b5c 9b1d29 4d140d 5a2c1a 2d160d ff4230 ff9565 b3b163 89cc8e 9eb2b3 ff5b6a"
+  },
+  {
+    "name": "Monokai Vivid",
+    "system": "base24",
+    "variant": "dark",
+    "palette": "121212 323232 424242 525252 c0c0c0 dfdfdf f1f1f1 ffffff fa2834 fec50a fef20a 97e123 01b6ed 0442fe f800f8 7d141a 565656 2b2b2b f5669c fef26c b0e05e 50cdfe 0442fe f200f5"
+  },
+  {
+    "name": "Mountain",
+    "system": "base24",
+    "variant": "dark",
+    "palette": "0f0f0f 191919 262626 393939 4c4c4c cacaca e7e7e7 f0f0f0 ac8a8c c6a679 aca98a 8aac8b 8aabac 8f8aac ac8aac ac8a8c 0d0d0d 0a0a0a c49ea0 c4c19e 9ec49f 9ec3c4 a39ec4 c49ec4"
+  },
+  {
+    "name": "Night Lion V1",
+    "system": "base24",
+    "variant": "dark",
+    "palette": "000000 4c4c4c 555555 6e6e6e 888888 a1a1a1 bbbbbb ffffff bb0000 f2f067 5555ff 5ede8f 00d9df 266ad7 bb00bb 5d0000 383838 1c1c1c ff5555 ffff55 55ff55 55ffff 5555ff ff55ff"
+  },
+  {
+    "name": "Night Lion V2",
+    "system": "base24",
+    "variant": "dark",
+    "palette": "171717 4c4c4c 555555 6e6e6e 888888 a1a1a1 bbbbbb ffffff bb0000 f2f067 62cae7 03f622 00d9df 63d0f0 ce6fda 5d0000 383838 1c1c1c ff5555 ffff55 7df61c 00ccd7 62cae7 ff9af5"
+  },
+  {
+    "name": "Night Owlish Light",
+    "system": "base24",
+    "variant": "light",
+    "palette": "ffffff e5e6e6 cbcdcd b1b4b4 717575 585b5b 3f4141 011627 d3423e daaa01 dac801 2aa298 08916a 4876d6 403f53 69211f 515656 282b2b f76e6e dac26b 49d0c5 00c990 5ca7e4 697098"
+  },
+  {
+    "name": "Nocturnal Winter",
+    "system": "base24",
+    "variant": "dark",
+    "palette": "0d0d17 4c4c4c 7f7f7f 9e9e9e bdbdbd dcdcdc fbfbfb ffffff f12d52 f5f079 6095fe 08cd7d 09c87a 3081df fe2a6c 781629 545454 2a2a2a f16c85 fefb67 0ae78d 0ae78d 6095fe ff78a2"
+  },
+  {
+    "name": "Obsidian",
+    "system": "base24",
+    "variant": "dark",
+    "palette": "273032 000000 555555 6e6e6e 888888 a1a1a1 bbbbbb ffffff a50001 fecc22 a0d6ff 00bb00 00bbbb 399bda bb00bb 520000 383838 1c1c1c ff0003 fef773 92c763 55ffff a0d6ff ff55ff"
+  },
+  {
+    "name": "Ocean",
+    "system": "base24",
+    "variant": "dark",
+    "palette": "224fbc 000000 666666 7c7c7c 929292 a8a8a8 bfbfbf e5e5e5 990000 999900 0000ff 00a600 00a6b2 0000b2 b200b2 4c0000 444444 222222 e50000 e5e500 00d900 00e5e5 0000ff e500e5"
+  },
+  {
+    "name": "Oceanic Material",
+    "system": "base24",
+    "variant": "dark",
+    "palette": "1c262b 000000 767676 818181 8d8d8d 989898 a4a4a4 fffefe ee2a29 fee92e 53a4f3 3fa33f 16aec9 1d80ef 8800a0 771514 4e4e4e 272727 dc5b60 fef063 70be71 42c6d9 53a4f3 a94dbb"
+  },
+  {
+    "name": "Ollie",
+    "system": "base24",
+    "variant": "dark",
+    "palette": "212024 000000 5a3625 664b46 726168 7e7789 8a8dab 5b6da7 ab2e30 ab4200 4487ff 31ab60 1fa5ab 2c56ab af8427 551718 3c2418 1e120c ff3d48 ff5e1e 3bff99 1efaff 4487ff ffc21c"
+  },
+  {
+    "name": "One Black",
+    "system": "base24",
+    "variant": "dark",
+    "palette": "000000 000000 4f5666 545862 9196a1 abb2bf e6e6e6 ffffff e05561 d18f52 e6b965 8cc265 42b3c2 4aa5f0 c162de bf4034 000000 000000 ff616e f0a45d a5e075 4cd1e0 4dc4ff de73ff"
+  },
+  {
+    "name": "One Dark · Base24",
+    "system": "base24",
+    "variant": "dark",
+    "palette": "282c34 3f4451 4f5666 545862 9196a1 abb2bf e6e6e6 ffffff e05561 d18f52 e6b965 8cc265 42b3c2 4aa5f0 c162de bf4034 21252b 181a1f ff616e f0a45d a5e075 4cd1e0 4dc4ff de73ff"
+  },
+  {
+    "name": "One Half Light",
+    "system": "base24",
+    "variant": "light",
+    "palette": "2a2b32 373942 4f525d 797c84 a4a6ab cfd0d2 fafafa ffffff e45649 c08400 c0aa00 4fa14f 0996b3 0084bc a625a4 722b24 34363e 1a1b1f df6c75 e4c07a 98c379 56b5c1 61afef c577dd"
+  },
+  {
+    "name": "One Light",
+    "system": "base24",
+    "variant": "light",
+    "palette": "e7e7e9 dfdfe1 cacace a0a1a7 696c77 383a42 202227 090a0b ca1243 c18401 febb2a 50a14f 0184bc 4078f2 a626a4 986801 f0f0f1 fafafa ec2258 f4a701 6db76c 01a7ef 709af5 d02fcd"
+  },
+  {
+    "name": "Operator Mono Dark",
+    "system": "base24",
+    "variant": "dark",
+    "palette": "191919 5a5a5a 9a9a99 a6a8a6 b3b6b3 c0c4c0 cdd3cd fdfdf6 ca372d d4d697 89d3f6 4d7b3a 72d4c6 4387cf b86cb4 651b16 666666 333333 c37d62 fdfdc5 83d0a2 82e9da 89d3f6 fe2c79"
+  },
+  {
+    "name": "Pandora",
+    "system": "base24",
+    "variant": "dark",
+    "palette": "131d42 000000 3e5548 66786e 8f9b94 b8beba e1e1e1 ffffff ff4242 ffad29 23d7d7 74af68 23d7d7 338f86 9413e5 7f2121 293830 141c18 ff3242 ffb929 74cd68 00ede1 23d7d7 ff37ff"
+  },
+  {
+    "name": "PaperColor Dark",
+    "system": "base24",
+    "variant": "dark",
+    "palette": "1c1c1c 303030 3a3a3a 808080 585858 d0d0d0 bcbcbc c6c6c6 af005f 5faf5f d7af5f 5faf00 ffaf00 5fafd7 af87d7 ff5faf 121212 080808 d7005f 87d75f ffd75f 87d700 ffd700 87d7ff"
+  },
+  {
+    "name": "PaperColor Light",
+    "system": "base24",
+    "variant": "light",
+    "palette": "eeeeee e4e4e4 d0d0d0 878787 b2b2b2 444444 005f87 0087af af0000 d70087 5f8700 008700 d75f00 0087af 8700af 005faf f4f4f4 ffffff d70000 ff00af 87af00 00af00 ff8700 5fafff"
+  },
+  {
+    "name": "Paul Millr",
+    "system": "base24",
+    "variant": "dark",
+    "palette": "000000 2a2a2a 666666 7b7b7b 909090 a5a5a5 bbbbbb ffffff ff0000 e7bf00 709aed 79ff0f 66ccff 386bd7 b349be 7f0000 444444 222222 ff0080 f3d64e 66ff66 79dff2 709aed db67e6"
+  },
+  {
+    "name": "Pencil Dark",
+    "system": "base24",
+    "variant": "dark",
+    "palette": "212121 212121 424242 676767 8d8d8d b3b3b3 d9d9d9 f1f1f1 c30771 a89c14 20bbfc 10a778 20a5ba 008ec4 523c79 610338 2c2c2c 161616 fb007a f3e430 5fd7af 4fb8cc 20bbfc 6855de"
+  },
+  {
+    "name": "Pencil Light",
+    "system": "base24",
+    "variant": "light",
+    "palette": "f1f1f1 212121 424242 676767 8d8d8d b3b3b3 d9d9d9 f1f1f1 c30771 a89c14 20bbfc 10a778 20a5ba 008ec4 523c79 610338 2c2c2c 161616 fb007a f3e430 5fd7af 4fb8cc 20bbfc 6855de"
+  },
+  {
+    "name": "Piatto Light",
+    "system": "base24",
+    "variant": "light",
+    "palette": "ffffff f1f1f1 e1e1e1 c1c1c1 717171 515151 414141 212121 b23771 cd6f34 cda434 66781e 1e7878 3c5ea8 a454b2 591b38 2a2a2a 151515 db3365 cd6f34 829429 175e5e 3c5ea8 a454b2"
+  },
+  {
+    "name": "Pnevma",
+    "system": "base24",
+    "variant": "dark",
+    "palette": "1c1c1c 2f2e2d 4a4845 6b6a67 8d8c8a aeaead d0d0d0 efefef a36666 d7af87 a1bdce 90a57d 8adbb4 7fa5bd c79ec4 513333 31302e 181817 d78787 e4c9af afbea2 b1e7dd a1bdce d7beda"
+  },
+  {
+    "name": "Pro Light",
+    "system": "base24",
+    "variant": "light",
+    "palette": "feffff f1f1f1 dcdcdc cccccc 757575 4f4f4f 323232 000000 e4492b c58e40 c5c340 50d048 4ed1dd 3a75ff ec65e7 722415 6a6a6a 353535 ff6640 f2f055 61ee56 60f6f8 0081ff ff7dfe"
+  },
+  {
+    "name": "Pro",
+    "system": "base24",
+    "variant": "dark",
+    "palette": "000000 000000 666666 7c7c7c 929292 a8a8a8 bfbfbf e5e5e5 990000 999900 0000ff 00a600 00a6b2 1f08db b200b2 4c0000 444444 222222 e50000 e5e500 00d900 00e5e5 0000ff e500e5"
+  },
+  {
+    "name": "Purple Rain",
+    "system": "base24",
+    "variant": "dark",
+    "palette": "20084a 000000 555555 7f7f7f a9aaaa d3d4d4 feffff feffff ff260d ffc400 00a5ff 9ae204 00ddef 00a1f9 805bb5 7f1306 383838 1c1c1c ff4250 ffd852 b8e36d 74fcf3 00a5ff ab7aef"
+  },
+  {
+    "name": "Purplepeter",
+    "system": "base24",
+    "variant": "dark",
+    "palette": "2a1a4a 0a041f 100b22 4b3639 876251 c38e69 ffba81 b9aed3 ff786c efdeab 79daed 98b481 b98cff 66d9ef e68ecd 7f3c36 0a0716 05030b f89f92 f1e9bf b4bd8e a0a0d6 79daed b991d4"
+  },
+  {
+    "name": "Rebecca",
+    "system": "base24",
+    "variant": "dark",
+    "palette": "292a44 12131d 666699 8585ac a4a4c0 c3c3d4 e3e2e8 f3f2f8 dd7655 f2e7b7 69bffa 04dbb4 56d3c1 7aa5ff be9bf8 6e3b2a 444466 222233 ff91cd fefca8 00e9c0 8bfce1 69bffa c07ff8"
+  },
+  {
+    "name": "Red Alert",
+    "system": "base24",
+    "variant": "dark",
+    "palette": "762423 000000 262626 525252 7e7e7e aaaaaa d6d6d6 ffffff d52e4d beb86b 65a9f0 71be6b 6bbeb8 479bed e878d6 6a1726 191919 0c0c0c e02453 dfddb7 aff08b b7dfdd 65a9f0 ddb7df"
+  },
+  {
+    "name": "Red Planet",
+    "system": "base24",
+    "variant": "dark",
+    "palette": "222222 201f1f 676767 7b7773 908880 a4998c b9aa99 d6bfb8 8c3432 e8bf6a 60827e 728271 5b8390 69809e 896492 461a19 444444 222222 b55242 ebeb91 869985 38add8 60827e de4873"
+  },
+  {
+    "name": "Red Sands",
+    "system": "base24",
+    "variant": "dark",
+    "palette": "79241e 000000 555555 6e6e6e 888888 a1a1a1 bbbbbb ffffff ff3f00 e7b000 0071ae 00bb00 00bbbb 0071ff bb00bb 7f1f00 383838 1c1c1c bb0000 e7b000 00bb00 55ffff 0071ae ff55ff"
+  },
+  {
+    "name": "Rippedcasts",
+    "system": "base24",
+    "variant": "dark",
+    "palette": "2b2b2b 000000 666666 7c7c7c 929292 a8a8a8 bfbfbf e5e5e5 cdaf95 bfbb1f 86bdc9 a7ff60 59647e 75a5b0 ff73fd 66574a 444444 222222 eecbad e5e500 bcee68 8c9bc3 86bdc9 e500e5"
+  },
+  {
+    "name": "Royal",
+    "system": "base24",
+    "variant": "dark",
+    "palette": "100814 241f2a 312d3c 393446 413b50 49425a 514965 9d8bbd 90274b b49d27 8fb9f9 23801c 8aaabd 6480af 664d96 481325 201e28 100f14 d4346c fde83a 2cd845 abd3eb 8fb9f9 a479e2"
+  },
+  {
+    "name": "Scarlet Protocol",
+    "system": "base24",
+    "variant": "dark",
+    "palette": "1b153c 101116 676767 7f7f7f 979797 afafaf c7c7c7 feffff ff0051 faf945 6871ff 00dc84 00c5c7 0271b6 c930c7 7f0028 444444 222222 ff6d67 fefb67 5ff967 5ffdff 6871ff bc35eb"
+  },
+  {
+    "name": "Sea Shells",
+    "system": "base24",
+    "variant": "dark",
+    "palette": "08131a 17384c 424b52 696660 90816f b79c7e deb88d fee3cd d15023 fca02f 1bbcdd 027c9b 50a3b5 1e4950 68d3f1 682811 2c3236 16191b d38677 fdd29e 618c98 86abb3 1bbcdd bbe3ee"
+  },
+  {
+    "name": "Seafoam Pastel",
+    "system": "base24",
+    "variant": "dark",
+    "palette": "243434 757575 8a8a8a 9f9f9f b5b5b5 cacaca e0e0e0 e0e0e0 825d4d ada16d 79c3cf 718c61 719393 4d7b82 8a7167 412e26 5c5c5c 2e2e2e cf9379 fae79d 98d9aa ade0e0 79c3cf d6b2a1"
+  },
+  {
+    "name": "Shades Of Purple",
+    "system": "base24",
+    "variant": "dark",
+    "palette": "1e1d40 000000 676767 7f7f7f 979797 afafaf c7c7c7 feffff d90429 ffe700 6871ff 3ad900 00c5c7 6943ff ff2b70 6c0214 444444 222222 f9291b f1d000 42d425 79e7fa 6871ff ff76ff"
+  },
+  {
+    "name": "Shaman",
+    "system": "base24",
+    "variant": "dark",
+    "palette": "001014 012026 374350 394751 3b4c52 3d5053 405554 58fad6 b12f2c 5d8aa9 61d4b9 00a940 5c7e19 449985 00599c 581716 242c35 12161a ff4242 8dd3fd 2aea5e 98cf28 61d4b9 1298ff"
+  },
+  {
+    "name": "Slate",
+    "system": "base24",
+    "variant": "dark",
+    "palette": "212121 212121 ffffff c0f1f8 81e2f0 42d3e8 02c4e0 e0e0e0 e1a7bf c4c9bf 79afd2 80d778 14ab9c 254a49 a380d3 70535f aaaaaa 555555 ffccd8 d0cbc9 bdffa8 8bdee0 79afd2 c4a7d8"
+  },
+  {
+    "name": "Sleepy Hollow",
+    "system": "base24",
+    "variant": "dark",
+    "palette": "121213 572000 4e4b60 665e6c 7e7278 968684 af9a91 d1c7a9 b93934 b45600 8085ef 90773e 8eaea9 5e62b4 a07c7b 5c1c1a 343240 1a1920 d9443e f66713 d6b04e a4dbe7 8085ef e1c2ba"
+  },
+  {
+    "name": "Smyck",
+    "system": "base24",
+    "variant": "dark",
+    "palette": "1b1b1b 000000 7a7a7a 838383 8d8d8d 969696 a0a0a0 f7f7f7 b74131 c4a400 8dcff0 7da900 207383 62a3c4 b98acc 5b2018 515151 282828 d6837b fee14d c4f036 69d9cf 8dcff0 f799ff"
+  },
+  {
+    "name": "Solarized Dark Higher Contrast",
+    "system": "base24",
+    "variant": "dark",
+    "palette": "001e26 002731 006388 3a8298 74a2a9 aec2ba e9e2cb fcf4dc d01b24 a57705 178dc7 6bbe6c 259185 2075c7 c61b6e 680d12 00425a 00212d f4153b b17e28 50ee84 00b29e 178dc7 e14d8e"
+  },
+  {
+    "name": "Solarized Dark Patched",
+    "system": "base24",
+    "variant": "dark",
+    "palette": "001e26 002731 465a61 6e7c7b 979e96 c0c0b0 e9e2cb fcf4dc d01b24 a57705 708183 728905 259185 2075c7 c61b6e 680d12 2e3c40 171e20 bd3612 52676f 465a61 81908f 708183 5856b9"
+  },
+  {
+    "name": "Space Gray Eighties Dull",
+    "system": "base24",
+    "variant": "dark",
+    "palette": "212121 15171c 555555 6c6d70 83868b 9a9fa6 b2b8c2 ffffff b14956 c6725a 5485c0 91b377 7fcccb 7b8fa4 a5779e 58242b 383838 1c1c1c ec5f67 fdc253 88e985 58c2c0 5485c0 bf83c0"
+  },
+  {
+    "name": "Space Gray Eighties",
+    "system": "base24",
+    "variant": "dark",
+    "palette": "212121 15171c 555555 7b7a79 a1a09e c7c6c2 eeece7 ffffff ec5f67 fdc253 4d83d0 80a763 57c2c0 5485c0 bf83c0 762f33 383838 1c1c1c ff6973 ffd156 93d393 83e8e4 4d83d0 ff55ff"
+  },
+  {
+    "name": "Spacedust",
+    "system": "base24",
+    "variant": "dark",
+    "palette": "0a1e24 6e5246 674c31 897558 ab9e7f cdc7a6 f0f1ce fefff0 e35a00 e3cd7b 67a0cd 5cab96 06afc7 0e548b e35a00 712d00 443220 221910 ff8a39 ffc777 adcab8 83a6b3 67a0cd ff8a39"
+  },
+  {
+    "name": "Sparky",
+    "system": "base24",
+    "variant": "dark",
+    "palette": "072b31 00313c 003c46 003b49 00778b f4f5f0 f5f5f1 ffffff ff585d ff8f1c fbdd40 78d64b 2dccd3 4698cb d59ed7 9b704d 4b4f54 212322 ff7276 f6eb61 8edd65 00c1d5 69b3e7 f99fc9"
+  },
+  {
+    "name": "Spiderman",
+    "system": "base24",
+    "variant": "dark",
+    "palette": "1b1d1e 1b1d1e 505354 7b7d7c a7a8a5 d3d3cd fffef6 fefff9 e60712 e24655 1d4fff e22828 3255ff 2b3fff 2435db 730309 353738 1a1b1c ff0325 fe3935 ff3238 6083ff 1d4fff 737bff"
+  },
+  {
+    "name": "Square",
+    "system": "base24",
+    "variant": "dark",
+    "palette": "1a1a1a 050505 141414 4b4b4b 838383 bababa f2f2f2 e2e2e2 e9897c ecebbe b6defb b6377d c9caec a9cdeb 75507b 74443e 0d0d0d 060606 f99286 fcfbcc c3f786 d7d9fc b6defb ad7fa8"
+  },
+  {
+    "name": "Sundried",
+    "system": "base24",
+    "variant": "dark",
+    "palette": "1a1818 302b2a 4d4d47 6b6b67 8a8a87 a9a9a7 c8c8c8 fffefe a6463d 9c5f2a 7898f7 577644 9c814e 485a98 854551 53231e 33332f 191917 aa000c fc6a20 128c20 fad384 7898f7 fc89a0"
+  },
+  {
+    "name": "Tango Adapted",
+    "system": "base24",
+    "variant": "light",
+    "palette": "feffff f1f1f1 dcdcdc cccccc 757575 4f4f4f 323232 000000 ff0000 ef9b00 efca00 59d500 00d0d6 00a1ff c17ecb 7f0000 5e615c 2f302e ff0012 fff021 93fe00 00fdff 88c9ff e8a6e1"
+  },
+  {
+    "name": "Tango Half Adapted",
+    "system": "base24",
+    "variant": "light",
+    "palette": "feffff f1f1f1 dcdcdc cccccc 757575 4f4f4f 323232 000000 ff0000 e28400 e2bf00 4cc300 00bdc3 008df5 a86bb2 7f0000 50524e 282927 ff0012 ffeb00 8af600 00f6fa 75beff d798d0"
+  },
+  {
+    "name": "Terminal Basic",
+    "system": "base24",
+    "variant": "light",
+    "palette": "ffffff 000000 666666 7c7c7c 929292 a8a8a8 bfbfbf e5e5e5 990000 999900 0000ff 00a600 00a6b2 0000b2 b200b2 4c0000 444444 222222 e50000 e5e500 00d900 00e5e5 0000ff e500e5"
+  },
+  {
+    "name": "Thayer Bright",
+    "system": "base24",
+    "variant": "dark",
+    "palette": "1b1d1e 1b1d1e 505354 6f7170 8e8f8d adada9 ccccc6 f8f8f2 f92672 f3fd21 3f78ff 4df740 37c8b4 2656d6 8c54fe 7c1339 353738 1a1b1c ff5995 feed6c b6e354 23ced4 3f78ff 9e6ffe"
+  },
+  {
+    "name": "The Hulk",
+    "system": "base24",
+    "variant": "dark",
+    "palette": "1b1d1e 1b1d1e 505354 727473 949592 b6b6b1 d8d8d0 e5e5e0 259d1a 62e456 4f6a95 13ce2f 378ca9 2424f4 641e73 124e0d 353738 1a1b1c 8dff2a 3afe15 48ff76 3f85a5 4f6a95 72579d"
+  },
+  {
+    "name": "Tokyo Night Dark",
+    "system": "base24",
+    "variant": "dark",
+    "palette": "1a1b26 16161e 2f3549 444b6a 787c99 a9b1d6 cbccd1 d5d6db c0caf5 a9b1d6 0db9d7 9ece6a b4f9f8 2ac3de bb9af7 f7768e 16161e 0f0f14 ff7a93 ff9e64 73daca 7dcfff 89ddff bb9af7"
+  },
+  {
+    "name": "Tokyo Night Light",
+    "system": "base24",
+    "variant": "light",
+    "palette": "d5d6db cbccd1 dfe0e5 9699a3 4c505e 343b59 1a1b26 1a1b26 343b59 965027 166775 485e30 3e6968 34548a 5a4a78 8c4351 e9e9ed f7f7f9 8c4351 965027 485e30 3e6968 34548a 5a4a78"
+  },
+  {
+    "name": "Tokyo Night Moon",
+    "system": "base24",
+    "variant": "dark",
+    "palette": "222436 1e2030 2f334d 444a73 828bb8 c8d3f5 b4c2f0 c8d3f5 c099ff ffc777 ffc777 c3e88d 86e1fc 82aaff fca7ea c53b53 1e2030 1a1b2a ff757f ffd793 c3e88d 86e1fc 82aaff fca7ea"
+  },
+  {
+    "name": "Tokyo Night Storm",
+    "system": "base24",
+    "variant": "dark",
+    "palette": "24283b 16161e 343a52 444b6a 787c99 a9b1d6 cbccd1 d5d6db c0caf5 a9b1d6 0db9d7 9ece6a b4f9f8 2ac3de bb9af7 f7768e 1f2335 1a1b26 ff7a93 ff9e64 73daca 7dcfff 89ddff bb9af7"
+  },
+  {
+    "name": "Tomorrow Night · Base24",
+    "system": "base24",
+    "variant": "dark",
+    "palette": "1d1f21 282a2e 373b41 969896 b4b7b4 c5c8c6 e0e0e0 ffffff cc6666 de935f f0c674 b5bd68 8abeb7 81a2be b294bb a3685a 080909 2d3135 e74c3c f7dc6f b8d4b3 95d3ce 85c1e9 d7a3ca"
+  },
+  {
+    "name": "Toy Chest",
+    "system": "base24",
+    "variant": "dark",
+    "palette": "23364a 2c3f57 326889 2f8288 2b9c86 27b684 23d082 d4d4d4 be2d26 da8e26 33a5d9 199171 35a08f 325d96 8a5ddb 5f1613 21455b 10222d dd5943 e7d74b 30cf7b 41c3ad 33a5d9 ad6bdc"
+  },
+  {
+    "name": "Treehouse",
+    "system": "base24",
+    "variant": "dark",
+    "palette": "191919 321200 423625 4f4330 5c503c 695d47 776b53 ffc800 b1270e a9810b 85cfec 44a900 b2591d 578499 96363c 581307 2c2418 16120c ed5c20 f1b731 55f237 f07d14 85cfec e04b5a"
+  },
+  {
+    "name": "Twilight",
+    "system": "base24",
+    "variant": "dark",
+    "palette": "141414 141414 262626 5c5c51 92927c c8c8a7 feffd3 feffd3 c06c43 c2a86c 5a5d61 afb979 778284 444649 b4be7b 603621 191919 0c0c0c dd7c4c e1c47d cbd88c 8a989a 5a5d61 d0db8e"
+  },
+  {
+    "name": "Ubuntu",
+    "system": "base24",
+    "variant": "dark",
+    "palette": "300a24 2e3436 555753 747772 949791 b3b7b0 d3d7cf eeeeec cc0000 c4a000 729fcf 4e9a06 06989a 3465a4 75507b 660000 383a37 1c1d1b ef2929 fce94f 8ae234 34e2e2 729fcf ad7fa8"
+  },
+  {
+    "name": "Ultra Violet",
+    "system": "base24",
+    "variant": "dark",
+    "palette": "242728 232628 626566 818484 a1a3a3 c1c2c2 e1e1e1 f9f9f4 ff0090 fff727 7febff b5ff00 0effbb 47dffb d630ff 7f0048 414344 202122 fb57b4 ebdf86 deff8b 68fcd2 7febff e681ff"
+  },
+  {
+    "name": "Under The Sea",
+    "system": "base24",
+    "variant": "dark",
+    "palette": "001015 022026 374350 394751 3b4c52 3d5053 405554 58fad6 b12f2c 58809c 61d4b9 00a940 5c7e19 449985 00599c 581716 242c35 12161a ff4242 8dd3fd 2aea5e 98cf28 61d4b9 1298ff"
+  },
+  {
+    "name": "Unikitty",
+    "system": "base24",
+    "variant": "light",
+    "palette": "ff7ad3 0c0c0c 424242 696769 918c91 b9b1b8 e1d6e0 fff2fd a80f20 eeaa4b eedf4b bafc8b 6bd0bc 145fcd ff36a2 540710 2c2c2c 161616 d81329 ffee50 d2ffaf 79ebd5 0074ea fdd5e5"
+  },
+  {
+    "name": "Vibrant Ink",
+    "system": "base24",
+    "variant": "dark",
+    "palette": "000000 878787 555555 7d7d7d a5a5a5 cdcdcd f5f5f5 e5e5e5 ff6600 ffcc00 0000ff ccff04 44b3cc 44b3cc 9933cc 7f3300 383838 1c1c1c ff0000 ffff00 00ff00 00ffff 0000ff ff00ff"
+  },
+  {
+    "name": "Violet Dark",
+    "system": "base24",
+    "variant": "dark",
+    "palette": "1b1d1f 56595c 45484b 656767 868683 a7a59f c8c5bc c8c5bd c94c22 b4881d 2075c7 85981c 32a198 2e8bce d13a82 642611 2e3032 171819 bd3612 a57704 728903 259185 2075c7 c61b6e"
+  },
+  {
+    "name": "Violet Light",
+    "system": "base24",
+    "variant": "light",
+    "palette": "fcf4dc 56595c 45484b 686a6a 8c8c8a afaea9 d3d0c9 c8c5bd c94c22 b4881d 2075c7 85981c 32a198 2e8bce d13a82 642611 2e3032 171819 bd3612 a57704 728903 259185 2075c7 c61b6e"
+  },
+  {
+    "name": "Warm Neon",
+    "system": "base24",
+    "variant": "light",
+    "palette": "3f3f3f 000000 fdfcfc f2ebe6 e7dad0 dcc9ba d0b8a3 d8c8bb e24345 dae145 7a90d5 38b139 29bad3 4260c5 f81ffb 712122 a8a8a8 545454 e86f71 ddd979 9bc08f 5ed1e4 7a90d5 f674b9"
+  },
+  {
+    "name": "Wez",
+    "system": "base24",
+    "variant": "dark",
+    "palette": "000000 000000 555555 727272 909090 aeaeae cccccc ffffff cc5555 cdcd55 5555ff 55cc55 7acaca 5455cb cc55cc 662a2a 383838 1c1c1c ff5555 ffff55 55ff55 55ffff 5555ff ff55ff"
+  },
+  {
+    "name": "Wild Cherry",
+    "system": "base24",
+    "variant": "dark",
+    "palette": "1f1626 000506 009cc9 3fb3ce 7fcad3 bfe1d8 fff8dd e4838d d94085 ffd16f 2f8bb9 2ab250 c1b8b7 883cdc ececec 6c2042 006886 003443 da6bab eac066 f4dba5 ff919d 2f8bb9 ae636b"
+  },
+  {
+    "name": "Wombat",
+    "system": "base24",
+    "variant": "dark",
+    "palette": "171717 000000 313131 5c5b58 87857f b2afa6 ded9ce fefffe ff605a ead89c a5c7ff b1e869 82fff6 5da9f6 e86aff 7f302d 202020 101010 f58b7f eee5b2 dcf88f b6fff9 a5c7ff ddaaff"
+  },
+  {
+    "name": "Wryan",
+    "system": "base24",
+    "variant": "dark",
+    "palette": "101010 333333 3d3d3d 505456 636c6f 768488 899ca1 c0c0c0 8c4665 7c7c99 477ab3 287373 31658c 395573 5e468c 462332 282828 141414 bf4d80 9e9ecb 53a6a6 6096bf 477ab3 7e62b3"
+  },
+  {
+    "name": "Zenburn",
+    "system": "base24",
+    "variant": "dark",
+    "palette": "3f3f3f 4d4d4d 709080 8ba393 a6b6a6 c1c9b9 dcdccc ffffff 705050 f0dfaf 94bff3 60b48a 8cd0d3 506070 dc8cc3 382828 4a6055 25302a dca3a3 e0cf9f c3bf9f 93e0e3 94bff3 ec93d3"
+  }
+]

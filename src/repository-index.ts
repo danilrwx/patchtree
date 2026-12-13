@@ -34,6 +34,7 @@ const sizeHeader = "X-Patchtree-Size";
 const chunkHeader = "X-Patchtree-Chunk-Cache";
 const maxSavedIndexBytes = 192 * 1024 * 1024;
 const maxSavedIndexes = 8;
+const maxSavedFileIndexes = 64;
 const day = 24 * 60 * 60 * 1000;
 let cacheReady: Promise<[Cache, Cache] | null> | undefined;
 let nextSweep = 0;
@@ -110,15 +111,20 @@ async function cacheStats(cache: Cache) {
 async function saveIndex(cache: Cache, key: string, body: Blob, bytes: number, headers: Record<string, string>) {
   if (bytes > maxSavedIndexBytes) throw new Error("Code index exceeds the 192 MiB cache budget.");
   const previous = (await cache.match(key))?.headers.get(chunkHeader);
-  let count = 1;
+  const focused = new URL(key).searchParams.has("file");
+  let count = focused ? 0 : 1;
+  let fileCount = focused ? 1 : 0;
   let totalBytes = bytes;
   for (const old of [...await cache.keys()].reverse()) {
     if (old.url === key) continue;
     const entry = await cache.match(old);
     if (!entry) continue;
     const size = Number(entry.headers.get(sizeHeader));
-    if (count < maxSavedIndexes && totalBytes + size <= maxSavedIndexBytes) {
-      count++;
+    const file = new URL(old.url).searchParams.has("file");
+    const room = file ? fileCount < maxSavedFileIndexes : count < maxSavedIndexes;
+    if (room && totalBytes + size <= maxSavedIndexBytes) {
+      if (file) fileCount++;
+      else count++;
       totalBytes += size;
     } else {
       await cache.delete(old);
@@ -174,8 +180,12 @@ function saveArchive(cache: Cache, key: string, bytes: Uint8Array<ArrayBuffer>, 
       [expiresHeader]: String(Date.now() + day),
       [sizeHeader]: String(bytes.byteLength),
     } }));
-    const keys = await cache.keys();
-    for (const old of keys.slice(0, Math.max(0, keys.length - 4))) await cache.delete(old);
+    const bucket = (url:string) => url.startsWith("https://proxy.golang.org/") ? "module" :
+      url.startsWith("https://raw.githubusercontent.com/golang/go/") || url.startsWith("https://api.github.com/repos/golang/go/contents/") ? "stdlib" : "repo";
+    const group = bucket(key);
+    const keys = (await cache.keys()).filter(old=>bucket(old.url)===group);
+    const limit = group==="stdlib" ? 64 : 4;
+    for (const old of keys.slice(0, Math.max(0, keys.length - limit))) await cache.delete(old);
   }).catch(() => {});
 }
 
@@ -365,4 +375,83 @@ export async function repositoryIndex(
     pending.set(key, job);
   }
   return job;
+}
+
+// A focused lookup never calls the repository archive endpoint. The content
+// script supplies only files fetched at the reviewed revision.
+export async function focusedIndex(sender: string | undefined, revision: unknown, source: unknown, requested: unknown, snapshot: unknown) {
+  const at = indexLocation(sender, revision, source, requested);
+  await indexToken(at.location);
+  if (typeof snapshot !== "string" || snapshot.length > 8 * 1024 * 1024) throw new Error("File snapshot exceeds 8 MiB");
+  const bytes = new TextEncoder().encode(snapshot);
+  const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
+  const key = at.key + "&file=" + encodeURIComponent(toBase64(digest));
+  const versions = await revisions();
+  const generation = versions.indexes;
+  const [cache] = await indexCaches() ?? [];
+  const saved = await getEntry(cache, key);
+  if (saved) return { index: await saved.text(), gzip: saved.headers.get(encodingHeader) === "gzip" };
+  const result = await runIndex({
+    language: at.language, repository: at.location.repository, revision: at.revision, archive: bytes, focused: true,
+  });
+  if (!("index" in result)) throw new Error("Invalid file index");
+  if (cache) await queueCacheWrite(async () => {
+    if (generation !== versions.indexes) return;
+    const body = new Blob([result.index]);
+    await saveIndex(cache, key, body, body.size, { [encodingHeader]: result.gzip ? "gzip" : "identity" });
+  }).catch(() => {});
+  return result;
+}
+
+// No repository credentials or source code leave the extension on a package request.
+export async function publicGo(sender: string | undefined, revision: unknown, source: unknown,
+    request: { mod: string; pkg: string; approved?: string; file?: string }) {
+  const at = indexLocation(sender, revision, source, "go");
+  await indexToken(at.location);
+  const { mod, pkg, approved, file } = request;
+  if (typeof mod !== "string" || mod.length > 1000000 || typeof pkg !== "string" ||
+      !/^[\w.~/-]+$/.test(pkg) || pkg.split("/").some(part => !part || part === "." || part === ".."))
+    throw new Error("Invalid package");
+  const compile = async (archive: Uint8Array<ArrayBuffer>, path: string, zip: boolean) => {
+    const reply = await runIndex({ language: "go", repository: at.location.repository,
+      revision: at.revision, goPackage: { path, zip }, archive });
+    if (!("index" in reply)) throw new Error("Missing package response");
+    const text = reply.gzip
+      ? await new Response(new Blob([fromBase64(reply.index)]).stream().pipeThrough(new DecompressionStream("gzip"))).text()
+      : reply.index;
+    const value = JSON.parse(text);
+    if (value?.error) throw new Error(value.error);
+    return value;
+  };
+  const [,storage] = await indexCaches() ?? [];
+  const epoch = (await revisions()).sources ?? "";
+  const read = async (url: string, limit: number, approval?: string) => {
+    const hit = await getEntry(storage, url);
+    if (hit) return new Uint8Array(await hit.arrayBuffer());
+    if (approval && approved !== approval) return null;
+    const data = await loadArchive(await fetch(url, { credentials: "omit", referrerPolicy: "no-referrer" }), limit);
+    if (storage) await saveArchive(storage, url, data, epoch);
+    return data;
+  };
+  const resolved = await compile(new TextEncoder().encode(mod), pkg, false);
+  if (!resolved) return {};
+  const {module, version} = resolved;
+  const root = module + "@" + version;
+  if (module === "go") {
+    const dir = "/@go/" + root + "/" + pkg;
+    if (file) {
+      if (!/^[\w.-]+\.go$/.test(file)) throw new Error("Invalid Go filename");
+      const data = await read(`https://raw.githubusercontent.com/golang/go/${version}/src/${pkg}/${file}`, 4000000);
+      return { text: new TextDecoder().decode(data!) };
+    }
+    const data = await read(`https://api.github.com/repos/golang/go/contents/src/${pkg}?ref=${version}`, 2000000);
+    const entries = JSON.parse(new TextDecoder().decode(data!));
+    return { dir, names: entries.map((item: {name: string}) => item.name) };
+  }
+  if (version.endsWith("-000000000000")) return {};
+  const escapeModule = (s: string) => s.replace(/[A-Z]/g, c => "!" + c.toLowerCase());
+  const zip = await read(`https://proxy.golang.org/${escapeModule(module)}/@v/${escapeModule(version)}.zip`, 32000000, root);
+  if (!zip) return { approval: root };
+  const folder = root + pkg.slice(module.length);
+  return { dir: "/@go/" + folder, files: await compile(zip, folder, true) };
 }

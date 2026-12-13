@@ -49,6 +49,7 @@ const HEADER = [
 const ENTRIES = [
   { name: "content", bundle: true },
   { name: "oauth-page", bundle: true },
+  { name: "inbox", bundle: true },
   { name: "background", bundle: true, format: "esm", external: ["./assets/vendor/web-tree-sitter.js"] },
   { name: "index-worker", bundle: true, format: "esm", external: ["./assets/code-index/wasm_exec.js"] },
   { name: "index-offscreen", bundle: true, format: "esm" },
@@ -58,7 +59,7 @@ const ENTRIES = [
 // layout is preserved.
 // only the manifest sits at the dist root; everything else (fetched deps,
 // icons, viewer.css, options.html) lives under assets/, mirrored to dist/assets/
-const ASSETS = ["manifest.json", "oauth.html", "index-offscreen.html", "assets"];
+const ASSETS = ["manifest.json", "inbox.html", "viewer.html", "oauth.html", "index-offscreen.html", "assets"];
 
 function resolveEntry(name) {
   for (const p of [`src/${name}.tsx`, `src/${name}.ts`, `${name}.tsx`, `${name}.ts`, `${name}.js`]) {
@@ -90,7 +91,7 @@ await cp(resolve(goRoot, "LICENSE"), resolve(wasmDir, "LICENSE-Go.txt"));
 
 const version = createHash("sha256");
 for (const name of (await readdir(wasmDir)).sort()) version.update(readFileSync(resolve(wasmDir, name)));
-for (const name of ["index-worker", "index-language", "clang-index", "index-unit-cache", "typescript-index", "snapshot", "navigation-map"])
+for (const name of ["index-worker", "index-engine", "file-index", "index-language", "clang-index", "index-unit-cache", "typescript-index", "snapshot", "navigation-map"])
   version.update(readFileSync(`src/${name}.ts`));
 const indexVersion = version.digest("hex");
 

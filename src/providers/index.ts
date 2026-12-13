@@ -19,10 +19,10 @@ import { githubDiffLocation } from "../source-archive";
 
 // Review providers: one normalized interface, two implementations. Returns the
 // provider matching the current page, or null (e.g. a local file:// patch).
-export function makeProvider(): Provider | null {
-  const path = location.pathname;
+export function makeProvider(page: Location | URL = location): Provider | null {
+  const path = page.pathname;
   const m = /^\/(.+)\/-\/merge_requests\/(\d+)\.(?:diff|patch)$/.exec(path);
-  if (m) return gitlab(m[1], m[2]);
-  const route = githubDiffLocation(location);
+  if (m) return gitlab(m[1], m[2], page);
+  const route = githubDiffLocation(page);
   return route ? github(route.owner, route.repo, route.ref, route.commit) : null;
 }

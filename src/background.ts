@@ -17,8 +17,9 @@
 // worker), not by tsc
 // @ts-expect-error — no types for the vendored web-tree-sitter loader
 import { Parser, Language, Query } from "./assets/vendor/web-tree-sitter.js";
+import { embeddedDiff, parseRequest, rememberRequest } from "./requests";
 import { hljsRows } from "./hljs";
-import { manageIndexCaches, repositoryIndex, repositoryIndexShard } from "./repository-index";
+import { publicGo, focusedIndex, manageIndexCaches, repositoryIndex, repositoryIndexShard } from "./repository-index";
 import { githubDiffLocation } from "./source-archive";
 import { oauthHostForDiff, refreshOAuthToken } from "./oauth";
 
@@ -333,58 +334,18 @@ function findChild(node: any, type: string) {
   return null;
 }
 
-// The toolbar icon works both ways: from a merge/pull request it opens the
-// diff, and from a diff it goes back to the request. Diff tabs remember which
-// tab they came from, so going back returns to that tab instead of opening a
-// third one. The map is intentionally in-memory: if the worker is recycled the
-// fallback (open the URL) is still correct.
-const diffOrigin = new Map<number, number>();
-
-// a request page: .../-/merge_requests/N (GitLab) or .../pull/N (GitHub)
-const requestUrl = (url: string) =>
-  /^(https?:\/\/[^?#]*\/-\/merge_requests\/\d+)(?:[/?#].*)?$/.exec(url)?.[1] ||
-  /^(https:\/\/github\.com\/[^/]+\/[^/]+\/pull\/\d+)(?:[/?#].*)?$/.exec(url)?.[1] ||
-  /^(https:\/\/github\.com\/[^/]+\/[^/]+\/commit\/[a-f\d]{40})(?:[?#].*)?$/i.exec(url)?.[1] ||
-  null;
-
-// the same request, reached from the raw diff we are looking at
-const requestUrlFromDiff = (url: string) => {
-  const m = /^(https?:\/\/[^?#]*\/-\/merge_requests\/\d+)\.(?:diff|patch)$/.exec(url);
-  if (m) return m[1];
-  const gh = githubDiffLocation(new URL(url));
-  return gh ? `https://github.com/${gh.owner}/${gh.repo}/${gh.commit ? "commit" : "pull"}/${gh.ref}` : null;
-};
-
 chrome.action.onClicked.addListener(async (tab) => {
-  if (!tab?.url || tab.id == null) return;
-
-  const back = requestUrlFromDiff(tab.url);
-  if (back) {
-    const from = diffOrigin.get(tab.id);
-    if (from != null) {
-      const alive = await chrome.tabs.get(from).catch(() => null);
-      if (alive?.id != null && requestUrl(alive.url || "") === back) {
-        await chrome.tabs.update(alive.id, { active: true });
-        if (alive.windowId != null) await chrome.windows.update(alive.windowId, { focused: true });
-        return;
-      }
-      diffOrigin.delete(tab.id);
-    }
-    chrome.tabs.update(tab.id, { url: back });
-    return;
-  }
-
-  const base = requestUrl(tab.url);
-  if (!base) return;
-  const created = await chrome.tabs.create({ url: `${base}.diff`, index: tab.index + 1 });
-  if (created.id != null) diffOrigin.set(created.id, tab.id);
+  const request = parseRequest(tab.url);
+  const home = chrome.runtime.getURL("inbox.html");
+  if (tab.url === home) return;
+  await chrome.tabs.create({ url: request ? request.url + ".diff" : home, index: tab.index + 1 });
+  if (request && !tab.incognito) await rememberRequest(request);
 });
 
-chrome.tabs.onRemoved.addListener((id) => diffOrigin.delete(id));
-
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
+  const sourceUrl=sender.url && (embeddedDiff(sender.url)?.href??sender.url);
   if (msg?.type === "githubCommitDiff") {
-    const pull = sender.url && githubDiffLocation(new URL(sender.url));
+    const pull = sourceUrl && githubDiffLocation(new URL(sourceUrl));
     if (!pull || pull.commit || typeof msg.sha !== "string" || !/^[a-f0-9]{40}$/i.test(msg.sha)) return;
     fetch(`https://github.com/${pull.owner}/${pull.repo}/commit/${msg.sha}.diff`, { credentials: "omit" })
       .then(async (response) => sendResponse(response.ok ? { diff: await response.text() } : { error: `HTTP ${response.status}` }))
@@ -392,7 +353,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     return true;
   }
   if (msg?.type === "openOAuth" || msg?.type === "oauthRefresh") {
-    const host = oauthHostForDiff(sender.url);
+    const host = oauthHostForDiff(sourceUrl);
     if (!host) {
       sendResponse(null);
       return;
@@ -405,14 +366,24 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     }
     return true;
   }
+  if (msg?.type === "goPackage" && sender.id === chrome.runtime.id && sender.tab) {
+    publicGo(sourceUrl, msg.revision, msg.sourceProject, msg)
+      .then(sendResponse, (error) => sendResponse({ error: error instanceof Error ? error.message : String(error) }));
+    return true;
+  }
+  if (msg?.type === "fileIndex" && sender.id === chrome.runtime.id && sender.tab) {
+    focusedIndex(sourceUrl, msg.revision, msg.sourceProject, msg.language, msg.snapshot)
+      .then(sendResponse, (error) => sendResponse({ error: error instanceof Error ? error.message : String(error) }));
+    return true;
+  }
   if (msg?.type === "repositoryIndex" && sender.id === chrome.runtime.id && sender.tab) {
-    repositoryIndex(sender.url, msg.revision, msg.sourceProject, msg.language, msg.cachedOnly === true, msg.archiveBase64, msg.uploadRevision, msg.contextBase64, msg.poll)
+    repositoryIndex(sourceUrl, msg.revision, msg.sourceProject, msg.language, msg.cachedOnly === true, msg.archiveBase64, msg.uploadRevision, msg.contextBase64, msg.poll)
       .then(sendResponse)
       .catch((error) => sendResponse({ error: error instanceof Error ? error.message : String(error) }));
     return true;
   }
   if (msg?.type === "repositoryIndexShard" && sender.id === chrome.runtime.id && sender.tab) {
-    repositoryIndexShard(sender.url, msg.revision, msg.sourceProject, msg.language, msg.shard, msg.chunkCache)
+    repositoryIndexShard(sourceUrl, msg.revision, msg.sourceProject, msg.language, msg.shard, msg.chunkCache)
       .then(sendResponse, (error) => sendResponse({ error: error instanceof Error ? error.message : String(error) }));
     return true;
   }

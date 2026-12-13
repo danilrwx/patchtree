@@ -115,6 +115,7 @@ export function surround(ta: HTMLTextAreaElement, before: string, after: string 
   const e = ta.selectionEnd;
   const sel = ta.value.slice(s, e) || "text";
   ta.setRangeText(before + sel + after, s, e);
+  ta.dispatchEvent(new Event("input"));
   ta.focus();
   ta.selectionStart = s + before.length;
   ta.selectionEnd = s + before.length + sel.length;
@@ -132,6 +133,7 @@ export function prefixLines(ta: HTMLTextAreaElement, prefixFor: (i: number) => s
     .map((line, i) => prefixFor(i) + line)
     .join("\n");
   ta.setRangeText(block, start, end);
+  ta.dispatchEvent(new Event("input"));
   ta.focus();
   ta.selectionStart = start;
   ta.selectionEnd = start + block.length;

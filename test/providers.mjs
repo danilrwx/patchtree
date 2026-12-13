@@ -70,7 +70,7 @@ function resp(body, { status = 200, headers = {}, text } = {}) {
 
 // build a provider instance with mocked globals; `reply` routes each fetch by
 // url and records the calls for assertions.
-async function harness({ location, tokenHost, token = "SEKRET", oauth, sendMessage } = {}) {
+async function harness({ location, page, tokenHost, token = "SEKRET", oauth, sendMessage } = {}) {
   const calls = [];
   let reply = () => resp(null);
   const mod = { exports: {} };
@@ -103,7 +103,7 @@ async function harness({ location, tokenHost, token = "SEKRET", oauth, sendMessa
   };
   vm.createContext(sandbox);
   new vm.Script(code, { filename: bundlePath }).runInContext(sandbox);
-  const P = mod.exports.makeProvider();
+  const P = mod.exports.makeProvider(page);
   await P.init();
   return {
     P,
@@ -166,6 +166,7 @@ await (async () => {
         {
           id: "d1",
           notes: [
+            { id: 2, system: true, author: {name:"Alice"}, body:"pushed 2 commits",created_at:"t" },
             {
               id: 1,
               system: false,
@@ -181,6 +182,12 @@ await (async () => {
       ])
     );
     const th = await P.threads();
+    const activity=await P.threads(true,true);
+    t("gitlab: events only appear in the overview and cannot be resolved",()=>{
+      assert.equal(activity.length,2);
+      assert.equal(activity.find(x=>x.event).notes[0].body,"pushed 2 commits");
+      assert.equal(activity.find(x=>x.event).resolvable,false);
+    });
     t("gitlab: threads normalizes discussion into a line thread", () => {
       assert.equal(th.length, 1);
       assert.equal(th[0].resolvable, true);
@@ -305,6 +312,22 @@ await (async () => {
   }
 
   {
+    const viewer = await harness({
+      location: { origin: "chrome-extension://test" },
+      page: GL_LOC,
+      tokenHost: GL_LOC.host,
+    });
+    const sha = "a".repeat(40);
+    viewer.setReply(() => resp([{old_path: "file", new_path: "file", diff: "@@ -1 +1 @@\n-old\n+new"}]));
+    const text = await viewer.P.commitDiff(sha);
+    t("gitlab: embedded commit diff uses the authenticated project API", () => {
+      assert.ok(viewer.last().url.includes("/repository/commits/" + sha + "/diff?"));
+      assert.equal(viewer.last().headers["PRIVATE-TOKEN"], "SEKRET");
+      assert.ok(text.includes("--- a/file\n+++ b/file\n@@ -1 +1 @@\n-old\n+new"));
+    });
+  }
+
+  {
     h.setReply(() => resp("l1\nl2", { text: "l1\nl2" }));
     const lines = await P.fetchFile("dir/f.go");
     t("gitlab: fetchFile returns split lines from the raw endpoint", () => {
@@ -374,9 +397,10 @@ await (async () => {
 
   {
     h.setReply(() => resp({ id: 11, note: "reply-draft" }));
-    await P.postDraft({ path: "f.go", side: "new" }, "reply-draft", "disc-99");
+    await P.postDraft(null, "reply-draft", "disc-99");
     t("gitlab: postDraft in reply carries in_reply_to_discussion_id", () => {
-      assert.equal(JSON.parse(h.last().body).in_reply_to_discussion_id, "disc-99");
+      assert.match(h.last().url, /draft_notes$/);
+      assert.deepEqual(JSON.parse(h.last().body), { note: "reply-draft", in_reply_to_discussion_id: "disc-99" });
     });
   }
 
@@ -538,6 +562,10 @@ await (async () => {
                 reviewThreads: {
                   nodes: [
                     {
+                      id: "old", path: "before.go", line: null, originalLine: 77, diffSide: "RIGHT",
+                      isResolved: true, comments: { nodes: [{ databaseId: 99, body: "old" }] },
+                    },
+                    {
                       id: "T1",
                       isResolved: false,
                       path: "f.go",
@@ -555,9 +583,23 @@ await (async () => {
             },
           },
         });
+      if (url.includes("/events?")) return resp([{id:29,actor:{login:"Alice"},event:"review_requested",requested_reviewer:{login:"Bob"}}]);
       return resp([]); // issue comments
     });
     const th = await P.threads();
+    const overview = await P.threads(true);
+    const activity=await P.threads(true,true);
+    t("github: review request names both users",()=>{
+      const note=activity.find(x=>x.event).notes[0];
+      assert.equal(note.author,"Alice");
+      assert.equal(note.body,"review requested · Bob");
+    });
+    t("github: outdated discussions retain the original location only in overview", () => {
+      assert.equal(th.length, 1);
+      assert.equal(overview[0].pos, null);
+      assert.equal(overview[0].outdated.path, "before.go");
+      assert.equal(overview[0].outdated.line, 77);
+    });
     t("github: threads uses graphql (token) and normalizes side/resolved", () => {
       assert.equal(th[0].id, "T1");
       assert.equal(th[0].resolvable, true);

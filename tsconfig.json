@@ -5,6 +5,7 @@
     "moduleResolution": "bundler",
     "lib": ["es2022", "dom", "dom.iterable", "webworker"],
     "strict": true,
+    "resolveJsonModule": true,
     "noEmit": true,
     "isolatedModules": true,
     "verbatimModuleSyntax": true,

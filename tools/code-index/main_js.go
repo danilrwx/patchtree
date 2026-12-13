@@ -64,6 +64,16 @@ func encodeIndex(result navigation, err error) string {
 }
 
 func main() {
+	pkg := js.FuncOf(func(_ js.Value, args []js.Value) any {
+		if len(args) != 3 || !args[0].InstanceOf(js.Global().Get("Uint8Array")) || args[0].Length() > 32000000 {
+			return `{"error":"invalid Go package"}`
+		}
+		data := make([]byte, args[0].Length())
+		js.CopyBytesToGo(data, args[0])
+		return packageJSON(data, args[1].String(), args[2].Bool())
+	})
+	defer pkg.Release()
+	js.Global().Set("codeIndexPackage", pkg)
 	index := js.FuncOf(func(_ js.Value, args []js.Value) any {
 		if len(args) != 1 || args[0].Type() != js.TypeString {
 			return `{"error":"expected one Go snapshot as a JSON string"}`
@@ -71,6 +81,15 @@ func main() {
 		return encodeIndex(indexGoJSON(strings.NewReader(args[0].String())))
 	})
 	defer index.Release()
+	file := js.FuncOf(func(_ js.Value, args []js.Value) any {
+		var in fileSnapshot
+		if len(args) != 1 || json.Unmarshal([]byte(args[0].String()), &in) != nil {
+			return `{"error":"invalid file snapshot"}`
+		}
+		return encodeIndex(indexFile(in))
+	})
+	defer file.Release()
+	js.Global().Set("codeIndexFile", file)
 	archive := js.FuncOf(func(_ js.Value, args []js.Value) any {
 		if (len(args) < 3 || len(args) > 5) || args[0].Type() != js.TypeString || args[1].Type() != js.TypeString ||
 			!args[2].InstanceOf(js.Global().Get("Uint8Array")) {

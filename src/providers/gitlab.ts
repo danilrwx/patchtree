@@ -15,7 +15,7 @@
 import type { Provider, Note, Refs, LineAnchor, Side } from "../types";
 import { credentialFor, gitlabHeaders, throwIfBad, cachedFetch, imageDataUrl, blobLinks } from "./shared";
 
-export function gitlab(projectPath: string, iid: string): Provider {
+export function gitlab(projectPath: string, iid: string, diffPage: Location | URL = location): Provider {
   const project = encodeURIComponent(projectPath);
   let refs: Refs | null = null;
   // resolves once setRefs lands the base/head shas, so image previews (which
@@ -23,7 +23,7 @@ export function gitlab(projectPath: string, iid: string): Provider {
   let markRefs: () => void = () => {};
   const refsReady = new Promise<void>((r) => (markRefs = r));
 
-  const auth = () => credentialFor(location.host, location.origin.startsWith("https://"));
+  const auth = () => credentialFor(diffPage.host, diffPage.origin.startsWith("https://"));
   async function headers(extra: Record<string, string> = {}) {
     const credential = await auth();
     P.token = credential?.token ?? null;
@@ -31,7 +31,7 @@ export function gitlab(projectPath: string, iid: string): Provider {
   }
 
   async function api(path: string, opts: RequestInit = {}): Promise<any> {
-    const resp = await fetch(`${location.origin}/api/v4${path}`, {
+    const resp = await fetch(`${diffPage.origin}/api/v4${path}`, {
       cache: "no-store",
       ...opts,
       headers: await headers(opts.body ? { "Content-Type": "application/json" } : {}),
@@ -44,7 +44,7 @@ export function gitlab(projectPath: string, iid: string): Provider {
     const out: any[] = [];
     let page = 1;
     while (page) {
-      const resp = await fetch(`${location.origin}/api/v4${path}&per_page=100&page=${page}`, {
+      const resp = await fetch(`${diffPage.origin}/api/v4${path}&per_page=100&page=${page}`, {
         headers: await headers(),
         cache: "no-store",
       });
@@ -56,7 +56,7 @@ export function gitlab(projectPath: string, iid: string): Provider {
   }
 
   async function graphql(query: string, variables: any): Promise<any> {
-    const resp = await fetch(`${location.origin}/api/graphql`, {
+    const resp = await fetch(`${diffPage.origin}/api/graphql`, {
       method: "POST",
       headers: await headers({ "Content-Type": "application/json" }),
       body: JSON.stringify({ query, variables }),
@@ -76,7 +76,8 @@ export function gitlab(projectPath: string, iid: string): Provider {
   const noteN = (n: any): Note => ({
     id: n.id,
     kind: "line",
-    author: n.author?.name || "?",
+    author: n.author?.name?.replace(/\*/g, "").trim() ? n.author.name : n.author?.username || "?",
+    bot: !!n.author?.bot || /^(project|group)_\d+_bot(?:_|$)/.test(n.author?.username || ""),
     authorId: n.author?.id,
     createdAt: n.created_at,
     body: n.body || "",
@@ -113,14 +114,21 @@ export function gitlab(projectPath: string, iid: string): Provider {
   }
 
   const fileCache = new Map<string, Promise<string[]>>();
-  const links = blobLinks(`${location.origin}/${projectPath}/-/blob`, () => refs);
+  const links = blobLinks(`${diffPage.origin}/${projectPath}/-/blob`, () => refs);
 
   const P: Provider = {
+    rawDiff: async () => {
+      const response=await fetch(diffPage.origin+"/api/v4/projects/"+project+"/merge_requests/"+iid+"/raw_diffs",{
+        headers:await headers(),credentials:"omit",redirect:"error",cache:"no-store",
+      });
+      await throwIfBad(response);
+      return response.text();
+    },
     kind: "gitlab",
-    repository: `${location.origin}/${projectPath}`,
+    repository: `${diffPage.origin}/${projectPath}`,
     can: { resolve: true, drafts: true, applySuggestion: true, whitespace: true },
     token: null,
-    tokenHint: `no token for ${location.host} — use ⚙ → Sign in with OAuth or Access tokens to review`,
+    tokenHint: `no token for ${diffPage.host} — use ⚙ → Sign in with OAuth or Access tokens to review`,
     setRefs: (i) => {
       refs = i;
       markRefs();
@@ -128,7 +136,13 @@ export function gitlab(projectPath: string, iid: string): Provider {
     init: async () => {
       P.token = (await auth())?.token ?? null;
     },
-    me: () => api("/user").then((u) => ({ id: u.id, name: u.name })),
+    me: () => api("/user").then((u) => ({ id: u.id, name: u.name, login:u.username })),
+    react: async(note,emoji,remove)=>{
+      const path=`/projects/${project}/merge_requests/${iid}/notes/${note.id}/award_emoji`;
+      if(remove)await api(path+"/"+remove,{method:"DELETE"});
+      else if(emoji)await api(path,{method:"POST",body:JSON.stringify({name:emoji})});
+      return (await apiPaged(path+"?")).map(r=>({id:r.id,user:r.user?.id,emoji:r.name}));
+    },
     info: async () => {
       const mr = await api(`/projects/${project}/merge_requests/${iid}`);
       return {
@@ -160,12 +174,16 @@ export function gitlab(projectPath: string, iid: string): Provider {
         conflicts: !!mr.has_conflicts,
       };
     },
-    threads: async () => {
+    threads: async (_, events) => {
       const ds = await apiPaged(
         `/projects/${project}/merge_requests/${iid}/discussions?order_by=created_at`
       );
       const out = [];
       for (const d of ds) {
+        if (events) for (const n of d.notes || []) {
+          if (n.system) out.push({ id: "event:" + n.id, event: true, general: true,
+            resolvable: false, resolved: false, pos: null, notes: [noteN(n)] });
+        }
         const notes = (d.notes || []).filter((n: any) => !n.system);
         if (!notes.length) continue;
         const pos = notes[0].position;
@@ -180,6 +198,8 @@ export function gitlab(projectPath: string, iid: string): Provider {
         };
         if (!t.general)
           t.pos = {
+            ...(pos.head_sha ? { headSha: pos.head_sha } : {}),
+            ...(pos.line_range?.start ? { startLine: pos.new_line ? pos.line_range.start.new_line : pos.line_range.start.old_line } : {}),
             path: pos.new_path || pos.old_path,
             oldPath: pos.old_path,
             side: pos.new_line ? "new" : "old",
@@ -261,14 +281,29 @@ export function gitlab(projectPath: string, iid: string): Provider {
       }));
     },
     commitDiff: async (sha) => {
-      const r = await fetch(`${location.origin}/${projectPath}/-/commit/${sha}.diff`);
+      if (diffPage !== location) {
+        if (!/^[a-f0-9]{40,64}$/i.test(sha)) throw new Error("Invalid commit");
+        const files = await apiPaged(`/projects/${project}/repository/commits/${sha}/diff?`);
+        if (!files.length) throw new Error("No changes");
+        return files.map(f => {
+          const old = "a/" + f.old_path, next = "b/" + f.new_path;
+          return [`diff --git ${old} ${next}`, "--- " + (f.new_file ? "/dev/null" : old),
+            "+++ " + (f.deleted_file ? "/dev/null" : next), f.diff || "Binary files differ"].join("\n");
+        }).join("\n");
+      }
+      const r = await fetch(`${diffPage.origin}/${projectPath}/-/commit/${sha}.diff`);
       if (!r.ok) throw new Error(`${r.status}`);
       return r.text();
+    },
+    packageFiles: async (directory) => {
+      const origin = refs?.sourceProject ? encodeURIComponent(refs.sourceProject) : project;
+      const rows = await api(`/projects/${origin}/repository/tree?path=${encodeURIComponent(directory)}&ref=${refs?.headSha || "HEAD"}&per_page=100`);
+      return rows.filter((row: { type: string }) => row.type === "blob").map((row: { path: string }) => row.path);
     },
     fetchFile: (path) =>
       cachedFetch(fileCache, path, async () => {
         const r = await fetch(
-          `${location.origin}/api/v4/projects/${refs?.sourceProject ? encodeURIComponent(refs.sourceProject) : project}/repository/files/${encodeURIComponent(path)}/raw?ref=${refs?.headSha || "HEAD"}`,
+          `${diffPage.origin}/api/v4/projects/${refs?.sourceProject ? encodeURIComponent(refs.sourceProject) : project}/repository/files/${encodeURIComponent(path)}/raw?ref=${refs?.headSha || "HEAD"}`,
           { headers: await headers() }
         );
         if (!r.ok) throw new Error(`file fetch: ${r.status}`);
@@ -282,7 +317,7 @@ export function gitlab(projectPath: string, iid: string): Provider {
         })
       ).html,
     whitespaceDiff: async () => {
-      const r = await fetch(`${location.href}?w=1`);
+      const r = await fetch(`${diffPage.href}?w=1`);
       if (!r.ok) throw new Error(`${r.status}`);
       return r.text();
     },
@@ -304,6 +339,7 @@ export function gitlab(projectPath: string, iid: string): Provider {
         pos:
           d.position?.position_type === "text"
             ? {
+                headSha: d.position.head_sha,
                 path: d.position.new_path || d.position.old_path,
                 oldPath: d.position.old_path,
                 side: (d.position.new_line ? "new" : "old") as Side,
@@ -312,8 +348,8 @@ export function gitlab(projectPath: string, iid: string): Provider {
               }
             : null,
       })),
-    postDraft: async (p, body, replyTo) => {
-      const payload = replyTo
+    postDraft: async (...[p, body, replyTo]) => {
+      const payload = replyTo !== undefined || p === null
         ? { note: body, in_reply_to_discussion_id: replyTo }
         : { note: body, position: await position(p) };
       const d = await api(`/projects/${project}/merge_requests/${iid}/draft_notes`, {
@@ -322,6 +358,10 @@ export function gitlab(projectPath: string, iid: string): Provider {
       });
       return { id: d.id, body: d.note };
     },
+    editDraft: (d, body) =>
+      api(`/projects/${project}/merge_requests/${iid}/draft_notes/${d.id}`, {
+        method: "PUT", body: JSON.stringify({ note: body }),
+      }),
     deleteDraft: (d) =>
       api(`/projects/${project}/merge_requests/${iid}/draft_notes/${d.id}`, { method: "DELETE" }),
     // bulk_publish is a POST; a PUT here is routed to /draft_notes/:id instead

@@ -12,6 +12,8 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+import { draftKey, draftPrefix, readDrafts, writeDraft } from "./local-drafts";
+import DOMPurify from "dompurify";
 import { setReviewThreads, setComposing, composing, setReviewApi, treeFiles } from "./store";
 import { icons } from "./icons";
 import { esc } from "./diff";
@@ -21,9 +23,12 @@ import type { Provider } from "./types";
 
 // The imperative surface content.ts builds and hands to the review controller.
 export interface PtView {
+  requestUrl: string;
+  reveal: (path: string) => void;
   bar: HTMLElement;
   // slot above the first file for the request's title and description
   desc: HTMLElement;
+  finish?: HTMLElement;
   root: HTMLElement;
   renderDiff: (text: string) => void;
   initialRaw: string;
@@ -204,9 +209,111 @@ export function initReview(P: Provider, view: PtView) {
     if (text && !isError) setTimeout(() => (el.textContent = ""), 5000);
   }
 
+  let prefix = "";
+  const local = new Map<string,string>();
+  let transfer = "";
+  function localDraft(id: string) {
+    const key = draftKey(prefix,refs?.headSha,id);
+    return {
+      read: () => local.get(key) ?? "",
+      restore: () => local.get(transfer) ?? "",
+      write(body: string) {
+        if (!prefix || !key.startsWith(prefix)) return;
+        if (body) local.set(key, body);
+        else local.delete(key);
+        const saved = writeDraft(key,body);
+        void saved.catch(() => status("Не удалось сохранить черновик", true));
+        updateReviewSummary();
+      },
+    };
+  }
+  async function checkHead() {
+    if (!refs?.headSha || (await P.info()).headSha !== refs.headSha)
+      throw new Error("HEAD изменился. Обновите дифф и выберите строку заново.");
+  }
+
   function updateReviewSummary() {
     if (reviewSum)
-      reviewSum.textContent = drafts.length ? `Submit review (${drafts.length})` : "Submit review";
+      reviewSum.textContent = (view.finish?"Завершить ревью":"Submit review")+(drafts.length?" ("+drafts.length+")":"");
+    const list=reviewSum?.parentElement?.querySelector(".pt-pending");
+    const localList=reviewSum?.parentElement?.querySelector(".pt-local");
+    localList?.replaceChildren(...Array.from(local, ([key, text]) => {
+      const row=document.createElement("p");
+      const [sha, id] = JSON.parse(key.slice(prefix.length));
+      const label = id.startsWith("[") ? JSON.parse(id).join(" · ") :
+        id === "summary" ? "Итог ревью" : id === "general" ? "Общий комментарий" : "Ответ";
+      row.textContent = (sha === refs.headSha ? "Локально" : "HEAD изменился") + " · " + label + " · " + text.slice(0,120) + " ";
+      const move=document.createElement("button");
+      move.type="button";
+      move.textContent=transfer === key ? "Выберите строку в диффе" : "Скопировать к строке";
+      move.onclick=()=>{transfer=key;updateReviewSummary();};
+      const del=document.createElement("button");
+      del.type="button";
+      del.textContent="Удалить";
+      del.onclick=async()=>{if(confirm("Удалить локальный черновик?")) {
+        if(id==="summary"){
+          const field=reviewSum?.parentElement?.querySelector<HTMLTextAreaElement>(".pt-review-panel > textarea");
+          if(field && field.value===text)field.value="";
+        }
+        await chrome.storage.local.remove(key);local.delete(key);updateReviewSummary();
+      }};
+      if(sha===refs.headSha && id.startsWith("[")){
+        const [path,side,,line]=JSON.parse(id);
+        const jump=document.createElement("button");
+        jump.type="button";
+        jump.textContent="К строке";
+        jump.onclick=()=>scrollToThread({pos:{path,[side==="old"?"oldLine":"newLine"]:line}});
+        row.append(jump);
+      }
+      row.append(move,del);
+      return row;
+    }));
+    if(list)list.replaceChildren(...drafts.map(d=>{
+      const row=document.createElement("p");
+      row.textContent=[d.pos?.path,d.body].filter(Boolean).join(" · ");
+      const edit=document.createElement("button");
+      edit.type="button";
+      edit.textContent="Изменить";
+      edit.onclick=()=>{
+        const input=document.createElement("textarea");
+        input.value=d.body;
+        input.setAttribute("aria-label","Черновик GitLab");
+        const save=document.createElement("button");
+        save.type="button";
+        save.textContent="Сохранить";
+        const cancel=document.createElement("button");
+        cancel.type="button";
+        cancel.textContent="Отмена";
+        cancel.onclick=updateReviewSummary;
+        save.onclick=async()=>{
+          if (!input.value.trim()) return;
+          save.disabled=true;
+          try { await changeDraft(d,input.value); } catch(e) { status(String(e),true); }
+          finally { save.disabled=false; }
+        };
+        row.replaceChildren(input,save,cancel);
+        input.focus();
+      };
+      if(d.pos && (!d.pos.headSha || d.pos.headSha===refs?.headSha)){
+        const jump=document.createElement("button");
+        jump.type="button";
+        jump.textContent="К строке";
+        jump.onclick=()=>scrollToThread(d);
+        row.append(jump);
+      }
+      row.append(edit);
+      return row;
+    }));
+  }
+  async function changeDraft(d: any, body: string) {
+    await checkHead();
+    const saved=(await P.drafts!()).find(x=>x.id===d.id);
+    if (!saved || saved.body!==d.body || (saved.pos?.headSha && saved.pos.headSha!==refs.headSha))
+      throw new Error("Черновик изменился. Обновите ревью.");
+    await P.editDraft!(d,body);
+    drafts=drafts.map(x=>x.id===d.id?{...x,body}:x);
+    publishThreads();
+    updateReviewSummary();
   }
 
   // real (loaded) threads incl. general discussion; drafts are pending
@@ -238,7 +345,7 @@ export function initReview(P: Provider, view: PtView) {
   }
 
   function publishThreads() {
-    setReviewThreads([...realThreads, ...drafts.filter((d) => d.pos).map(draftToThread)]);
+    setReviewThreads([...realThreads, ...drafts.filter((d) => d.pos && (!d.pos.headSha || d.pos.headSha===refs?.headSha)).map(draftToThread)]);
   }
 
   function replaceThread(id: unknown, fn: (t: any) => any[]) {
@@ -341,9 +448,11 @@ export function initReview(P: Provider, view: PtView) {
     // above the first file
     if (!t.pos) {
       const el = document.getElementById("pt-mr-threads");
+      if (el instanceof HTMLDetailsElement) el.open = true;
       if (el) flashCenter(el);
       return;
     }
+    view.reveal(t.pos.path);
     const sel = t.pos.newLine
       ? `tr[data-path="${CSS.escape(t.pos.path)}"][data-new="${t.pos.newLine}"]`
       : `tr[data-path="${CSS.escape(t.pos.path)}"][data-old="${t.pos.oldLine}"]`;
@@ -368,6 +477,7 @@ export function initReview(P: Provider, view: PtView) {
     let tries = 0;
     const wait = () => {
       const el = target();
+      if (el instanceof HTMLDetailsElement) el.open = true;
       if (el) flashCenter(el);
       else if (tries++ < 30) requestAnimationFrame(wait);
     };
@@ -380,7 +490,9 @@ export function initReview(P: Provider, view: PtView) {
     if (mdCache.has(text)) return mdCache.get(text)!;
     let html: string;
     try {
-      html = await P.markdown(text);
+      html = DOMPurify.sanitize(await P.markdown(text), {
+        USE_PROFILES:{html:true},FORBID_TAGS:["style","form","input","button"],FORBID_ATTR:["style"],SANITIZE_NAMED_PROPS:true
+      });
     } catch {
       html = `<p>${esc(text).replace(/\n/g, "<br>")}</p>`;
     }
@@ -392,6 +504,7 @@ export function initReview(P: Provider, view: PtView) {
   async function loadThreads() {
     realThreads = (await P.threads()).filter((t: any) => t.general || t.pos);
     publishThreads();
+    if (view.finish) document.documentElement.dataset.reviewReady = "";
     updateUnresolved();
     const counts = new Map<string, number>();
     for (const t of realThreads)
@@ -419,6 +532,8 @@ export function initReview(P: Provider, view: PtView) {
   // Each call hits the provider then updates the store surgically, so only the
   // touched thread re-renders — no page-wide refresh.
   setReviewApi({
+    react:P.react,
+    localDraft,
     get me() {
       return me;
     },
@@ -430,12 +545,14 @@ export function initReview(P: Provider, view: PtView) {
     renderMarkdown,
     status,
     reply: async (t: any, body: string) => {
+      await checkHead();
       const note = await P.reply(t, body);
       replaceThread(t.id, (x) => [{ ...x, notes: [...x.notes, note] }]);
       status("reply posted");
     },
     draftReply: async (t: any, body: string) => {
-      const d = await P.postDraft!(null as any, body, t.id);
+      await checkHead();
+      const d = await P.postDraft!(null, body, t.id);
       drafts.push({ ...d, pos: (d as any).pos || t.pos });
       updateReviewSummary();
       publishThreads();
@@ -443,6 +560,7 @@ export function initReview(P: Provider, view: PtView) {
     },
     resolve: resolveThread,
     editNote: async (t: any, note: any, body: string) => {
+      if (t._draft) return changeDraft(t._draft,body);
       const nb = await P.editNote(note, body);
       replaceThread(t.id, (x) => [
         { ...x, notes: x.notes.map((n: any) => (n.id === note.id ? { ...n, body: nb } : n)) },
@@ -473,12 +591,14 @@ export function initReview(P: Provider, view: PtView) {
       }
     },
     submitComment: async (pos: any, body: string) => {
+      await checkHead();
       await P.postThread(pos.desc, body);
       setComposing(null);
       await loadThreads();
       status("comment posted");
     },
     draftComment: async (pos: any, body: string) => {
+      await checkHead();
       const d = await P.postDraft!(pos.desc, body);
       drafts.push(d);
       updateReviewSummary();
@@ -623,6 +743,7 @@ export function initReview(P: Provider, view: PtView) {
     const addCommit = (c: any) => {
       const item = document.createElement("div");
       item.className = "pt-dd-item pt-commit";
+      item.dataset.sha = c.sha;
       const sha = document.createElement("span");
       sha.className = "pt-sha";
       sha.textContent = c.short;
@@ -677,15 +798,24 @@ export function initReview(P: Provider, view: PtView) {
     const dd = document.createElement("details");
     dd.id = "pt-review";
     const sum = document.createElement("summary");
-    sum.textContent = "Submit review";
+    sum.textContent = view.finish?"Завершить ревью":"Submit review";
     reviewSum = sum;
     dd.appendChild(sum);
 
     const panel = document.createElement("div");
     panel.className = "pt-review-panel";
+    {
+      const localList=document.createElement("div");
+      localList.className="pt-local";
+      panel.appendChild(localList);
+      const list=document.createElement("div");
+      list.className="pt-pending";
+      panel.appendChild(list);
+    }
 
     const ta = document.createElement("textarea");
     ta.rows = 4;
+    ta.addEventListener("input",()=>localDraft("summary").write(ta.value));
     ta.placeholder = "Summary comment (optional)";
     panel.appendChild(mdToolbar(ta));
     panel.appendChild(ta);
@@ -718,7 +848,7 @@ export function initReview(P: Provider, view: PtView) {
 
     const submit = document.createElement("button");
     submit.className = "pt-primary";
-    submit.textContent = "Submit review";
+    submit.textContent = view.finish?"Отправить ревью":"Submit review";
     panel.appendChild(submit);
     dd.appendChild(panel);
 
@@ -727,7 +857,11 @@ export function initReview(P: Provider, view: PtView) {
     submit.addEventListener("click", async () => {
       submit.disabled = true;
       try {
+        await checkHead();
         if (drafts.length && P.can.drafts) {
+          const latest=await P.drafts!();
+          if(latest.length!==drafts.length || latest.some(d=>!drafts.some(x=>x.id===d.id && x.body===d.body) || (d.pos?.headSha && d.pos.headSha!==refs.headSha)))
+            throw new Error("Набор черновиков изменился. Обновите ревью.");
           await P.publishDrafts!();
           drafts = [];
           updateReviewSummary();
@@ -740,6 +874,7 @@ export function initReview(P: Provider, view: PtView) {
         await P.review({ body, action: action as any });
         if (mode === "approve") setApproved(!wasApproved);
         ta.value = "";
+        localDraft("summary").write("");
         dd.open = false;
         status(
           mode === "approve"
@@ -947,7 +1082,7 @@ export function initReview(P: Provider, view: PtView) {
     }
 
     if (P.token) {
-      buildReviewDropdown(bar);
+      buildReviewDropdown(view.finish??bar);
     } else {
       const hint = document.createElement("span");
       hint.id = "pt-hint";
@@ -973,11 +1108,11 @@ export function initReview(P: Provider, view: PtView) {
         cf.textContent = "⚠ has conflicts";
         unresolvedEl.dd.after(cf);
       }
-      renderDescription(info);
+      if(!view.finish)renderDescription(info);
 
       // one line saying who merges what into where, and when — the same
       // summary GitLab and GitHub put under the request title, sized for the bar
-      if (info.sourceBranch || info.state) {
+      if (!view.finish && (info.sourceBranch || info.state)) {
         const row = document.createElement("span");
         row.id = "pt-branches";
 
@@ -1066,11 +1201,37 @@ export function initReview(P: Provider, view: PtView) {
 
     try {
       me = await P.me();
+      if (!chrome.extension.inIncognitoContext && me?.id != null && refs?.headSha) {
+        prefix = draftPrefix(view.requestUrl,me.id);
+        for (const [k,v] of Object.entries(await readDrafts(prefix))) if (typeof v==="string") local.set(k,v);
+        chrome.storage.local.onChanged.addListener(changes=>{
+          let changed=false;
+          for(const [key,change] of Object.entries(changes)){
+            if(!key.startsWith(prefix) || local.get(key)===change.newValue) continue;
+            if(typeof change.newValue==="string")local.set(key,change.newValue);
+            else local.delete(key);
+            changed=true;
+          }
+          if(changed) updateReviewSummary();
+        });
+        const summary=reviewSum?.parentElement?.querySelector<HTMLTextAreaElement>(".pt-review-panel > textarea");
+        if(summary && !summary.value)summary.value=localDraft("summary").read();
+        updateReviewSummary();
+      }
       setApproved(await P.approvedByMe(me!.id));
     } catch {
       // approval state is cosmetic; token may be missing
     }
 
+    if (view.finish) {
+      document.addEventListener("pt-refresh-threads", refreshThreads);
+      document.addEventListener("pt-jump-thread", (event) => {
+        const thread = realThreads.find(t => t.id === (event as CustomEvent).detail);
+        if (!thread?.pos) return status("Строка недоступна в текущем диффе", true);
+        document.querySelector(`section.pt-file[data-path="${CSS.escape(thread.pos.path)}"]`)?.classList.remove("pt-folded");
+        scrollToThread(thread);
+      });
+    }
     refreshThreads();
 
     view.root.addEventListener("click", onLineClick);

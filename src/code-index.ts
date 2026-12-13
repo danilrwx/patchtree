@@ -14,10 +14,13 @@
 
 import { archiveLocation, loadGitLabArchive, maxArchiveBytes, maxGoArchiveBytes } from "./source-archive";
 import { renderLineHTML, resolveLang, type Range as HighlightRange } from "./diff";
+import { goSources } from "./go-sources";
+import { expandSnapshot, type FileSnapshot, type Lookup } from "./file-index";
 import { icons } from "./icons";
 import { indexLabels, indexLanguage, type IndexLanguage } from "./index-language";
 import { addIndexCacheControls } from "./index-cache-controls";
 import { fromBase64, sourceDirectory, symbolKey, toBase64, type IndexManifest, type IndexProgress } from "./index-runner";
+import { embeddedDiff } from "./requests";
 import { flashCenter } from "./ui";
 import { credentialFor, gitlabHeaders } from "./providers/shared";
 import type { PtView } from "./review";
@@ -84,31 +87,20 @@ function byteColumn(cell: HTMLElement, event: MouseEvent) {
 }
 
 export async function installCodeNavigation(P: Provider, view: PtView, revision: string, sourceProject: string | undefined, isFullDiff: () => boolean) {
+  const provider = goSources(P, revision, sourceProject);
   let files: Record<string, unknown> | null = null;
   type ShardedIndex = { manifest: IndexManifest; chunkCache: string; language: IndexLanguage };
   const sharded = new Map<IndexLanguage, ShardedIndex>();
   const chunks = new Map<string, Record<string, unknown>>();
   const loadingChunks = new Map<string, Promise<Record<string, unknown>>>();
   const recentReferences = new Map<string, ReferenceGroups>();
-  let importRequest = 0;
-  let importedFiles: Record<string, unknown> | null = null;
+  const focused = new Map<string, { snapshot: FileSnapshot; job?: Promise<void>; ready: boolean }>();
   let indexGeneration = 0;
   let requiresSignIn = false;
   const signIn = "Sign in to build a code index.";
-  const indexed = new Map<IndexLanguage | "import", string[]>();
+  const indexed = new Map<IndexLanguage, string[]>();
   const indexers = new Map<IndexLanguage, () => Promise<void>>();
   const indexButtons: HTMLButtonElement[] = [];
-  const button = document.createElement("button");
-  button.type = "button";
-  button.textContent = "Import…";
-  button.setAttribute("aria-label", "Import code index");
-  const input = document.createElement("input");
-  input.type = "file";
-  input.accept = ".json,application/json";
-  // Keep File objects out of reach of scripts on the reviewed site.
-  input.hidden = true;
-  const picker = document.createElement("span");
-  picker.attachShadow({ mode: "closed" }).append(input);
   const controls = document.createElement("span");
   const status = document.createElement("small");
   status.setAttribute("role", "status");
@@ -120,7 +112,7 @@ export async function installCodeNavigation(P: Provider, view: PtView, revision:
   progressBar.hidden = true;
   const reuseSummary = document.createElement("small");
   reuseSummary.hidden = true;
-  controls.append(button, picker, status, progressBar, reuseSummary, limitations);
+  controls.append(status, progressBar, reuseSummary, limitations);
   const settingsRow = view.addSettingRow("Code index", controls);
   settingsRow.classList.add("pt-code-index-row");
 
@@ -138,7 +130,9 @@ export async function installCodeNavigation(P: Provider, view: PtView, revision:
     indexGeneration++;
     progressBar.hidden = true;
     reuseSummary.hidden = true;
-    files = importedFiles;
+    focused.clear();
+    provider.clear();
+    files = null;
     clearChunks();
     for (const language of indexers.keys()) indexed.delete(language);
     recentReferences.clear();
@@ -148,19 +142,15 @@ export async function installCodeNavigation(P: Provider, view: PtView, revision:
     updateIndexStatus();
   });
 
-  function apply(data: unknown, language?: IndexLanguage) {
+  function apply(data: unknown, language: IndexLanguage) {
     if (!record(data) || data.version !== 1 || !record(data.files)) throw new Error("Invalid code index");
     if (data.repository !== P.repository || data.revision !== revision)
       throw new Error("Code index belongs to a different repository or revision");
-    if (!language) {
-      indexed.clear();
-      reuseSummary.hidden = true;
-      importedFiles = data.files;
-      clearChunks();
-    }
-    files = language ? Object.assign(Object.create(null), files, data.files) : data.files;
+    // Replace the previous language snapshot, including files that disappeared.
+    if (files) for (const path of Object.keys(files)) if (indexLanguage(path) === language) delete files[path];
+    files = Object.assign(Object.create(null), files, data.files);
     recentReferences.clear();
-    indexed.set(language ?? "import", Array.isArray(data.diagnostics)
+    indexed.set(language, Array.isArray(data.diagnostics)
       ? data.diagnostics.filter((message): message is string => typeof message === "string") : []);
     updateIndexStatus();
   }
@@ -236,9 +226,57 @@ export async function installCodeNavigation(P: Provider, view: PtView, revision:
     return job;
   }
 
-  async function loadFileIndex(path: string) {
+  async function loadFileIndex(path: string, point?: Lookup): Promise<void> {
     const shard = shardFor(path);
-    if (shard) await loadChunk(shard.id, shard.index);
+    if (shard) return void await loadChunk(shard.id, shard.index);
+    const language = indexLanguage(path);
+    if ((language === "go" && !path.endsWith(".go")) || !language || !indexers.has(language) || indexed.has(language) || (!validPath(path) && !provider.valid(path))) return;
+    let state = focused.get(path);
+    if (!state) {
+      state = { snapshot: { path, sources: Object.create(null), imports: Object.create(null) }, ready: false };
+      focused.set(path, state);
+    }
+    if (state.job) {
+      await state.job;
+      if (point) return loadFileIndex(path, point);
+      return;
+    }
+    if (state.ready && !point) return;
+    const current = state;
+    let snapshot = current.snapshot;
+    const job = async () => {
+      if (!current.ready) {
+        const lines = await provider.fetchFile(path);
+        snapshot.sources[path] = lines.join("\n").replaceAll("\r\n", "\n");
+      }
+      const run = async () => {
+        const reply = await chrome.runtime.sendMessage({
+          type: "fileIndex", revision, sourceProject, language, snapshot: JSON.stringify(snapshot),
+        });
+        if (!reply?.index) throw new Error(reply?.error || "Could not index file");
+        const data = await unpackIndex(reply);
+        if (!record(data) || data.repository !== P.repository || data.revision !== revision || !record(data.files))
+          throw new Error("File index does not match this revision");
+        if (focused.get(path) !== current || indexed.has(language)) return;
+        files = Object.assign(Object.create(null), files, { [path]: data.files[path] ?? {} });
+        current.snapshot = snapshot;
+        current.ready = true;
+        recentReferences.clear();
+        if (!indexed.size && !indexButtons.some(b => b.disabled)) status.textContent = ` Indexed files: ${focused.size} · ${revision.slice(0,8)}`;
+      };
+      if (!current.ready) await run();
+      if (!point || !current.ready || snapshot.sources[path].split("\n")[point.line - 1] !== point.text) return;
+      const rows = indexedFile(path);
+      const row = record(rows) ? rows[point.line] : undefined;
+      if (record(row) && Array.isArray(row.spans) &&
+          row.spans.some((span) => span.start <= point.column && point.column < span.end)) return;
+      const count = Object.keys(snapshot.sources).length;
+      snapshot = structuredClone(snapshot);
+      await expandSnapshot(provider, snapshot, point);
+      if (Object.keys(snapshot.sources).length !== count) await run();
+    };
+    current.job = job().finally(() => { current.job = undefined; });
+    await current.job;
   }
 
   function updateIndexStatus() {
@@ -261,27 +299,12 @@ export async function installCodeNavigation(P: Provider, view: PtView, revision:
     }
   }
 
-  button.addEventListener("click", () => input.click());
-  input.addEventListener("change", async () => {
-    const file = input.files?.[0];
-    input.value = "";
-    if (!file) return;
-    const request = ++importRequest;
-    try {
-      if (file.size > 64 * 1024 * 1024) throw new Error("Code index exceeds 64 MiB");
-      const data: unknown = JSON.parse(await file.text());
-      if (request === importRequest) apply(data);
-    } catch (error) {
-      if (request === importRequest)
-        status.textContent = error instanceof Error ? ` ${error.message}` : " Cannot read code index";
-    }
-  });
-
   const languages = new Set(Array.from(view.root.querySelectorAll<HTMLElement>(".pt-file[data-path]"),
     (file) => indexLanguage(file.dataset.path!)).filter((language) => language !== undefined));
-  const host = P.kind === "github" ? "github.com" : location.host;
+  const diffPage=embeddedDiff(location.href)??location;
+  const host = P.kind === "github" ? "github.com" : diffPage.host;
   async function indexAccess() {
-    if (location.protocol !== "https:") return null;
+    if (diffPage.protocol !== "https:") return null;
     const credential = await credentialFor(host).catch(() => null);
     if (P.kind === "github") return credential ? {} : null;
     if (credential) return gitlabHeaders(credential);
@@ -291,14 +314,14 @@ export async function installCodeNavigation(P: Provider, view: PtView, revision:
   if (languages.size && !(await indexAccess())) {
     languages.clear();
     requiresSignIn = true;
-    if (importRequest === 0) status.textContent = ` ${signIn}`;
+    status.textContent = ` ${signIn}`;
   }
   let gitlabArchive: { revision: string; promise: Promise<string> } | undefined;
   function uploadGitlabArchive(headers: Record<string, string>, uploadRevision: string) {
     if (gitlabArchive?.revision === uploadRevision) return gitlabArchive.promise;
     const promise = (async () => {
       // Self-hosted GitLab archives can be fetched from the MR origin.
-      const { archive } = archiveLocation(location.href, sourceProject, revision);
+      const { archive } = archiveLocation(diffPage.href, sourceProject, revision);
       const bytes = await loadGitLabArchive(archive, headers, maxGoArchiveBytes);
       return toBase64(bytes);
     })().finally(() => { if (gitlabArchive?.promise === promise) gitlabArchive = undefined; });
@@ -309,20 +332,15 @@ export async function installCodeNavigation(P: Provider, view: PtView, revision:
     const label = indexLabels[language];
     const build = document.createElement("button");
     build.type = "button";
-    build.textContent = `Index ${label}`;
+    build.textContent = `Index all ${label}`;
     build.setAttribute("aria-label", `Index ${label} sources`);
-    controls.insertBefore(build, button);
+    controls.insertBefore(build, status);
     indexButtons.push(build);
     const message = { type: "repositoryIndex", revision, sourceProject, language };
-    const initialGeneration = indexGeneration;
-    void chrome.runtime.sendMessage({ ...message, cachedOnly: true })
-      .then((reply) => applyBuiltIndex(reply, language, () => importRequest === 0 && initialGeneration === indexGeneration))
-      .catch(() => {});
     let pending: { generation: number; promise: Promise<void> } | undefined;
     let contextButton: HTMLButtonElement | undefined;
     const download = async (generation: number, context?: File) => {
-      const request = importRequest;
-      const current = () => request === importRequest && generation === indexGeneration;
+      const current = () => generation === indexGeneration;
       build.disabled = true;
       if (contextButton) contextButton.disabled = true;
       status.textContent = ` Indexing ${label}…`;
@@ -387,6 +405,12 @@ export async function installCodeNavigation(P: Provider, view: PtView, revision:
       return promise;
     };
     indexers.set(language, index);
+    // Reopen an explicit repository build without downloading an archive on startup.
+    const generation = indexGeneration;
+    const valid = () => generation === indexGeneration && !pending && !indexed.has(language);
+    void chrome.runtime.sendMessage({ ...message, cachedOnly: true }).then(reply => {
+      if (valid() && (reply?.index || reply?.manifest)) return applyBuiltIndex(reply, language, valid);
+    }).catch(() => {});
     build.addEventListener("click", () => { void index().catch(() => {}); });
     if (language === "clang") {
       contextButton = document.createElement("button");
@@ -398,8 +422,8 @@ export async function installCodeNavigation(P: Provider, view: PtView, revision:
       contextInput.hidden = true;
       const contextPicker = document.createElement("span");
       contextPicker.attachShadow({ mode: "closed" }).append(contextInput);
-      controls.insertBefore(contextButton, button);
-      controls.insertBefore(contextPicker, button);
+      controls.insertBefore(contextButton, status);
+      controls.insertBefore(contextPicker, status);
       indexButtons.push(contextButton);
       contextButton.addEventListener("click", (event) => { if (event.isTrusted) contextInput.click(); });
       contextInput.addEventListener("change", () => {
@@ -408,6 +432,25 @@ export async function installCodeNavigation(P: Provider, view: PtView, revision:
         if (selected) void index(selected).catch(() => {});
       });
     }
+  }
+
+  // Only warm the file at the reading position, even on a long unfolded page.
+  let timer: ReturnType<typeof setTimeout>;
+  const warm = () => {
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      if (!isFullDiff() || !view.root.isConnected) return;
+      const active = Array.from(view.root.querySelectorAll<HTMLElement>(".pt-file[data-path]:not(.pt-folded)"))
+        .find((file) => {
+          const box = file.getBoundingClientRect();
+          return box.height > 0 && box.bottom > 65 && box.top < window.innerHeight;
+        });
+      if (active?.dataset.path) void loadFileIndex(active.dataset.path).catch(() => {});
+    }, 250);
+  };
+  if (indexers.size) {
+    window.addEventListener("scroll", warm, { capture: true, passive: true });
+    warm();
   }
 
   function startNavigation() {
@@ -461,10 +504,10 @@ export async function installCodeNavigation(P: Provider, view: PtView, revision:
           typeof span.start !== "number" || typeof span.end !== "number" || span.start < 0 ||
           column < span.start || column >= span.end || !Array.isArray(span.targets)) continue;
       for (const target of span.targets) {
-        if (!record(target) || !validPath(target.path) || typeof target.line !== "number" ||
+        if (!record(target) || typeof target.path !== "string" || (!validPath(target.path) && !provider.valid(target.path)) || typeof target.line !== "number" ||
             !Number.isSafeInteger(target.line) || target.line < 1 || typeof target.column !== "number" ||
             !Number.isSafeInteger(target.column) || target.column < 0) continue;
-        const href = P.permalink(target.path, "new", target.line);
+        const href = provider.permalink(target.path, target.line);
         if (!href) continue;
         const text = definitionText(target.path, target.line);
         links.set(`${href}:${target.column}`, { path: target.path, line: target.line, column: target.column, href, text });
@@ -514,7 +557,7 @@ export async function installCodeNavigation(P: Provider, view: PtView, revision:
       return;
     }
     closePanel();
-    openDefinitionFile(P, target, (cell, path, line, column) => {
+    openDefinitionFile({kind:P.kind, fetchFile:provider.fetchFile}, target, (cell, path, line, column) => {
       const indexed = indexedLine(cell, path, String(line));
       return indexed && symbolAt(indexed, column);
     }, makeReferenceResults, loadFileIndex);
@@ -548,7 +591,7 @@ export async function installCodeNavigation(P: Provider, view: PtView, revision:
       return groups;
     };
     return referenceResults(symbol, query, (ref) => {
-      const href = P.permalink(ref.path, "new", ref.line);
+      const href = provider.permalink(ref.path, ref.line);
       if (href) open({ ...ref, href });
     });
   }
@@ -721,18 +764,20 @@ export async function installCodeNavigation(P: Provider, view: PtView, revision:
     }
     const language = indexLanguage(hit.path);
     const index = language && indexers.get(language);
-    const alreadyIndexed = language && (importedFiles || indexed.has(language));
+    const alreadyIndexed = language && indexed.has(language);
     const shard = shardFor(hit.path);
-    const load = shard && !chunks.has(shard.key) ? () => loadFileIndex(hit.path) :
-      !alreadyIndexed && index ? async () => { await index(); await loadFileIndex(hit.path); } : undefined;
-    if (!language || (!index && !load) || (alreadyIndexed && !load && action === "references") ||
-        element?.closest(".pt-comment, .pt-string, .pt-keyword, .pt-number")) return false;
-
     const text = hit.cell.textContent ?? "";
     const offset = decoder.decode(encoder.encode(text).subarray(0, column)).length;
     const word = [...text.matchAll(/[\p{L}_][\p{L}\p{Nd}_]*/gu)]
       .find((word) => word.index <= offset && offset < word.index + word[0].length);
     if (!word || word[0] === "_") return false;
+    const load = shard && !chunks.has(shard.key) ? () => loadFileIndex(hit.path) :
+      !alreadyIndexed && index ? () => loadFileIndex(hit.path, {
+        text, line: Number(hit.line), column: encoder.encode(text.slice(0, word.index)).length,
+      }) : undefined;
+    if (!language || (!index && !load) || (alreadyIndexed && !load && action === "references") ||
+        element?.closest(".pt-comment, .pt-string, .pt-keyword, .pt-number")) return false;
+
     const anchorAtWord = () => {
       const box = textRange(hit.cell, word.index, word.index + word[0].length)?.getBoundingClientRect();
       return { x: box?.left ?? point.x, y: box?.bottom ?? point.y };
@@ -790,11 +835,11 @@ export async function installCodeNavigation(P: Provider, view: PtView, revision:
 }
 
 function openDefinitionFile(
-  P: Provider,
+  P: Pick<Provider, "kind" | "fetchFile">,
   target: Definition,
   symbolAt: (cell: HTMLElement, path: string, line: number, column: number) => CodeSymbol | null,
   makeReferenceResults: (symbol: CodeSymbol, open: (target: Definition) => void) => HTMLElement,
-  loadFileIndex: (path: string) => Promise<void>,
+  loadFileIndex: (path: string, point?: Lookup) => Promise<void>,
 ) {
   const history = [{ target, top: undefined as number | undefined, left: 0 }];
   let request = 0;
@@ -882,10 +927,28 @@ function openDefinitionFile(
     void renderFile();
   }
 
-  function followAt(cell: HTMLElement, column: number, references = false) {
+  function followAt(cell: HTMLElement, column: number, references = false, retried = false): boolean {
     const current = history[history.length - 1];
     const symbol = symbolAt(cell, current.target.path, Number(cell.dataset.line), column);
     clearChoices();
+    if (!symbol && !retried && indexLanguage(current.target.path)) {
+      const text = cell.textContent ?? "";
+      const offset = decoder.decode(encoder.encode(text).subarray(0, column)).length;
+      const word = [...text.matchAll(/[\p{L}_][\p{L}\p{Nd}_]*/gu)].find((m) => m.index <= offset && offset < m.index + m[0].length);
+      if (!word) return false;
+      const id = ++request;
+      choices.hidden = false;
+      choices.textContent = "Looking up definition…";
+      void loadFileIndex(current.target.path, { text, line: Number(cell.dataset.line), column: encoder.encode(text.slice(0, word.index)).length })
+        .then(() => {
+          if (id !== request || !dialog.open || !cell.isConnected) return;
+          if (!followAt(cell, column, references, true)) {
+            choices.hidden = false;
+            choices.textContent = "No indexed definition for this symbol";
+          }
+        }).catch((error) => { if (id === request) choices.textContent = String(error); });
+      return true;
+    }
     if (!symbol) return false;
     if (references) {
       choices.append(makeReferenceResults(symbol, follow));
@@ -939,7 +1002,8 @@ function openDefinitionFile(
     status.textContent = "Loading file…";
     dialog.append(status);
     try {
-      const [lines] = await Promise.all([P.fetchFile(target.path), loadFileIndex(target.path).catch(() => {})]);
+      void loadFileIndex(target.path).catch(() => {});
+      const lines = await P.fetchFile(target.path);
       if (!dialog.open || id !== request) return;
       if (lines.length < target.line) throw new Error("The definition line is outside the file");
       const body = document.createElement("div");
