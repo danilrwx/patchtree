@@ -219,7 +219,7 @@ internal fun Reader.ThemeGallery() {
             }
         }
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.weight(1f)) { Field(query, "Поиск тем") { query = it } }
+        Box(Modifier.weight(1f)) { Field(query, "Search themes") { query = it } }
         var yaml by remember { mutableStateOf<String?>(null) }
         Btn("YAML") { yaml = "" }
         yaml?.let { raw ->
@@ -231,7 +231,7 @@ internal fun Reader.ThemeGallery() {
                     OutlinedTextField(
                         raw,
                         { yaml = it.take(32768) },
-                        label = { Text("Вставьте YAML") },
+                        label = { Text("Paste YAML") },
                         maxLines = 10,
                         isError = raw.isNotEmpty() && palette == null,
                     )
@@ -242,19 +242,19 @@ internal fun Reader.ThemeGallery() {
                         onClick = {
                             prefs.edit().putString("customTheme", raw).apply()
                             custom = palette
-                            selectPalette("Моя тема")
+                            selectPalette("My theme")
                         },
                     ) {
-                        Text("Применить")
+                        Text("Apply")
                     }
                 },
-                dismissButton = { Btn("Отмена") { yaml = null } },
+                dismissButton = { Btn("Cancel") { yaml = null } },
             )
         }
-        Btn("Авто") { selectPalette("") }
+        Btn("Auto") { selectPalette("") }
     }
-    Tabs(listOf("Все", "Светлые", "Тёмные"), variant) { variant = it }
-    if (schemes.isEmpty()) Text("Нет подходящих тем", Modifier.padding(16.dp))
+    Tabs(listOf("All", "Light", "Dark"), variant) { variant = it }
+    if (schemes.isEmpty()) Text("No matching themes", Modifier.padding(16.dp))
     key(query, variant) {
         LazyVerticalGrid(
             GridCells.Adaptive(164.dp),

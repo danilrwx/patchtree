@@ -46,7 +46,7 @@ internal fun Reader.ReviewTools(api: Api, ci: Boolean) {
         val host = if (api.gh) "github.com" else Uri.parse(id.split(' ')[1]).host
         if (uri.scheme == "https" && uri.host == host)
             runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, uri)) }
-                .onFailure { message = "Не удалось открыть браузер" }
+                .onFailure { message = "Could not open browser" }
     }
     LaunchedEffect(tools, generation, page, query, selected, jobPage) {
         loading = true
@@ -84,7 +84,7 @@ internal fun Reader.ReviewTools(api: Api, ci: Boolean) {
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            error = e.message?.take(140) ?: "Не удалось загрузить данные"
+            error = e.message?.take(140) ?: "Could not load data"
         } finally {
             if (isActive) loading = false
         }
@@ -113,16 +113,16 @@ internal fun Reader.ReviewTools(api: Api, ci: Boolean) {
                     "${entry.key}\n${info?.branch} · ${review.head.take(10)}\n\n${action.description}"
                 )
             },
-            dismissButton = { Btn("Отмена") { confirm = null } },
+            dismissButton = { Btn("Cancel") { confirm = null } },
             confirmButton = {
-                ActionButton("Подтвердить", primary = true, enabled = writable && !busy) {
+                ActionButton("Confirm", primary = true, enabled = writable && !busy) {
                     confirm = null
                     task({
                         check(prefs.getBoolean("write:" + account, false))
                         try {
                             action.submit()
                         } catch (e: java.io.IOException) {
-                            error("Ответ не получен. Обновите данные перед повтором")
+                            error("No response. Refresh before retrying")
                         }
                     }) {
                         info = null
@@ -131,7 +131,7 @@ internal fun Reader.ReviewTools(api: Api, ci: Boolean) {
                         page = 1
                         workflows = null
                         generation++
-                        message = "Запрос выполнен"
+                        message = "Request completed"
                     }
                 }
             },
@@ -147,25 +147,25 @@ internal fun Reader.ReviewTools(api: Api, ci: Boolean) {
             style = MaterialTheme.typography.labelLarge,
         )
         if (selected != null)
-            Btn("Все запуски") {
+            Btn("All runs") {
                 selected = null
                 jobPage = 1
             }
-        Btn("Обновить") {
+        Btn("Refresh") {
             info = null
             generation++
         }
     }
     if (!writable)
         Text(
-            "Только чтение · для записи подключите PAT с правом записи",
+            "Read only · connect a token with write access to make changes",
             Modifier.padding(8.dp),
             style = MaterialTheme.typography.bodySmall,
         )
     val state = info
     val canEdit = writable && state?.open == true && !busy
     if (!ci) {
-        Field(query, if (api.gh) "Логин участника" else "Имя или логин") {
+        Field(query, if (api.gh) "Member username" else "Name or username") {
             query = it
             page = 1
             candidates = emptyList()
@@ -186,14 +186,14 @@ internal fun Reader.ReviewTools(api: Api, ci: Boolean) {
         if (!ci) more else if (current == null) runs.size == 30 else api.gh && jobs.size == 30
     if (!loading && (number > 1 || hasNext))
         Row {
-            if (number > 1) Btn("‹ Назад") { if (current == null) page-- else jobPage-- }
-            if (hasNext) Btn("Далее ›") { if (current == null) page++ else jobPage++ }
+            if (number > 1) Btn("‹ Back") { if (current == null) page-- else jobPage-- }
+            if (hasNext) Btn("Next ›") { if (current == null) page++ else jobPage++ }
         }
     if (ci && (loading || error.isNotBlank())) return
     fun jobAction(current: Pipeline): JobAction = { job, label ->
         ask(
-            "$label задание",
-            "${job.name} · #${job.id}\nПайплайн #${current.id} · ${current.sha.take(10)}",
+            "$label job",
+            "${job.name} · #${job.id}\nPipeline #${current.id} · ${current.sha.take(10)}",
         ) {
             tools.changeJob(current, page, job, job.sourcePage)
         }
@@ -201,27 +201,25 @@ internal fun Reader.ReviewTools(api: Api, ci: Boolean) {
     key(number, current, query) {
         LazyColumn(Modifier.fillMaxSize()) {
             if (!ci) {
-                item { Section("Назначены") }
+                item { Section("Assigned") }
                 if (state != null && state.reviewers.isEmpty())
-                    item { Text("Пока никто", Modifier.padding(8.dp)) }
+                    item { Text("Nobody yet", Modifier.padding(8.dp)) }
                 items(state?.reviewers.orEmpty()) { user ->
-                    PersonRow(user, if (canEdit) "Снять" else null) {
-                        ask("Снять ревьюера", "Убрать @${user.login} из ревьюеров?") {
+                    PersonRow(user, if (canEdit) "Remove" else null) {
+                        ask("Remove reviewer", "Remove @${user.login} from reviewers?") {
                             tools.assign(user, false)
                         }
                     }
                 }
                 if (loading || error.isNotBlank()) return@LazyColumn
-                item { Section("Участники проекта") }
+                item { Section("Project members") }
                 if (candidates.isEmpty())
-                    item {
-                        Text("На этой странице нет подходящих участников", Modifier.padding(10.dp))
-                    }
+                    item { Text("No matching members on this page", Modifier.padding(10.dp)) }
                 items(candidates) { user ->
-                    PersonRow(user, if (canEdit) "Назначить" else null) {
+                    PersonRow(user, if (canEdit) "Assign" else null) {
                         ask(
-                            "Назначить ревьюера",
-                            "Запросить ревью у @${user.login}? Остальные ревьюеры сохранятся.",
+                            "Assign reviewer",
+                            "Request review from @${user.login}? Other reviewers will stay assigned.",
                         ) {
                             tools.assign(user, true)
                         }
@@ -230,27 +228,25 @@ internal fun Reader.ReviewTools(api: Api, ci: Boolean) {
             } else if (current == null) {
                 if (canEdit && state != null && state.sameProject)
                     item {
-                        ActionButton("Запустить CI", Modifier.fillMaxWidth()) {
+                        ActionButton("Run CI", Modifier.fillMaxWidth()) {
                             if (api.gh) task({ tools.workflows() }) { workflows = it }
                             else
-                                ask("Новый пайплайн", "Запустить пайплайн для этого MR?") {
+                                ask("New pipeline", "Run pipeline for this MR?") {
                                     tools.start(state.branch, null)
                                 }
                         }
                     }
                 workflows?.let { all ->
-                    item {
-                        Section("Выберите workflow с workflow_dispatch без обязательных параметров")
-                    }
+                    item { Section("Choose a manually triggered workflow with no required inputs") }
                     items(all) { flow ->
                         Cell(flow.name) {
-                            ask("Запустить workflow", flow.name) {
+                            ask("Run workflow", flow.name) {
                                 tools.start(requireNotNull(state).branch, flow)
                             }
                         }
                     }
                 }
-                if (runs.isEmpty()) item { Text("Запусков пока нет", Modifier.padding(10.dp)) }
+                if (runs.isEmpty()) item { Text("No runs yet", Modifier.padding(10.dp)) }
                 items(runs) { run ->
                     if (api.gh)
                         LinkRow("#${run.id} · ${run.status}", "${run.name} · ${run.sha.take(10)}") {
@@ -276,7 +272,7 @@ internal fun Reader.ReviewTools(api: Api, ci: Boolean) {
                         Section("#${current.id} · ${current.status} · ${current.sha.take(10)}")
                     else PipelineTitle(current, mode == 2)
                     Row {
-                        if (current.url.isNotBlank()) Btn("В браузере") { open(current.url) }
+                        if (current.url.isNotBlank()) Btn("Open in browser") { open(current.url) }
                         val active =
                             current.status in
                                 listOf(
@@ -301,11 +297,10 @@ internal fun Reader.ReviewTools(api: Api, ci: Boolean) {
                                     )
                             else current.status in listOf("failed", "canceled")
                         if (writable && (active || retry))
-                            Btn(if (active) "Остановить" else "Перезапустить") {
+                            Btn(if (active) "Stop" else "Restart") {
                                 val what =
-                                    if (active) "Остановить запуск"
-                                    else if (api.gh) "Повторить запуск"
-                                    else "Повторить неуспешные и отменённые задания"
+                                    if (active) "Cancel run"
+                                    else if (api.gh) "Rerun" else "Retry failed and canceled jobs"
                                 ask(
                                     what,
                                     "#${current.id} · ${current.name} · ${current.sha.take(10)}",
@@ -314,12 +309,12 @@ internal fun Reader.ReviewTools(api: Api, ci: Boolean) {
                                 }
                             }
                     }
-                    Section("Задания")
-                    if (jobs.isEmpty()) Text("Нет доступных заданий", Modifier.padding(10.dp))
+                    Section("Jobs")
+                    if (jobs.isEmpty()) Text("No jobs available", Modifier.padding(10.dp))
                 }
                 if (api.gh)
                     items(jobs) { job ->
-                        Btn("Лог · " + job.name) { log = job }
+                        Btn("Log · " + job.name) { log = job }
                         if (job.url.isNotBlank()) LinkRow(job.name, job.status) { open(job.url) }
                         else Text("${job.name} · ${job.status}", Modifier.padding(10.dp))
                     }

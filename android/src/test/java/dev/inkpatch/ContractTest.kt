@@ -127,7 +127,7 @@ class ContractTest {
         val work = folder.newFolder()
         val cache = Disk(folder.newFolder())
         cache.save("review", r)
-        val d = Draft(sha, Anchor("new", 5, false), body = "тест", cursor = 2)
+        val d = Draft(sha, Anchor("new", 5, false), body = "test", cursor = 2)
         Disk(work).save(hash("A"), d)
         cache.clear()
         assertNull(cache.load("review"))

@@ -20,13 +20,13 @@ internal fun yamlColors(text: String): List<String> {
         )
     val values = re.findAll(text).associate { it.groupValues[1].toInt(16) to it.groupValues[2] }
     val count = if ((16..23).all { it in values }) 24 else 16
-    return List(count) { values[it] ?: error("Нужны цвета base00–base0F") }
+    return List(count) { values[it] ?: error("Colors required base00–base0F") }
 }
 
 internal fun customPalette(raw: String): Palette? =
     runCatching {
             Palette(
-                "Моя тема",
+                "My theme",
                 yamlColors(raw).map {
                     androidx.compose.ui.graphics.Color(it.toInt(16) or 0xff000000.toInt())
                 },
@@ -51,7 +51,7 @@ internal fun Reader.FontSettings() {
                                     val n = input.read(buf)
                                     if (n < 0) break
                                     size += n
-                                    check(size <= 24 * 1024 * 1024) { "Шрифт больше 24 МБ" }
+                                    check(size <= 24 * 1024 * 1024) { "Larger font 24 MB" }
                                     out.write(buf, 0, n)
                                 }
                             }
@@ -63,7 +63,7 @@ internal fun Reader.FontSettings() {
                                 textSize = 32f
                             }
                         check(paint.measureText("i") == paint.measureText("W")) {
-                            "Выберите моноширинный шрифт"
+                            "Select a monospace font"
                         }
                         check(tmp.renameTo(db.codeFont))
                         FontFamily(face)
@@ -74,17 +74,17 @@ internal fun Reader.FontSettings() {
                     codeFamily = it
                 }
         }
-    Section("Шрифт кода")
+    Section("Code font")
     Bar {
-        Btn("Выбрать TTF / OTF") { chooser.launch(arrayOf("*/*")) }
+        Btn("Select TTF / OTF") { chooser.launch(arrayOf("*/*")) }
         if (codeFamily != FontFamily.Monospace)
-            Btn("Системный") {
+            Btn("System") {
                 db.codeFont.delete()
                 codeFamily = FontFamily.Monospace
             }
     }
     Row(Modifier.fillMaxWidth().padding(10.dp)) {
-        Text("Лигатуры", Modifier.weight(1f))
+        Text("Ligatures", Modifier.weight(1f))
         Switch(
             ligatures,
             {

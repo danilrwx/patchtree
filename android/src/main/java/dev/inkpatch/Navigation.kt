@@ -51,7 +51,7 @@ internal fun runGo(binary: File, data: ByteArray, vararg args: String): String {
     try {
         process.outputStream.use { it.write(data) }
         val raw = process.inputStream.bufferedReader().use { it.readText() }
-        check(process.waitFor() == 0) { "Не удалось выполнить анализ Go" }
+        check(process.waitFor() == 0) { "Analysis failed Go" }
         return raw
     } finally {
         process.destroy()

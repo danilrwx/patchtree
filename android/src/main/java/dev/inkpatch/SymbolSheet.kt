@@ -205,7 +205,7 @@ internal fun Reader.SymbolSheet(
             ) {
                 if (!searching && source is Api && point.repo == entry.repo) {
                     val clipboard = androidx.compose.ui.platform.LocalClipboardManager.current
-                    Btn("Ссылка") {
+                    Btn("Link") {
                         val base = id.split(" ")[1] + "/" + entry.repo
                         val path = point.path.split('/').joinToString("/") { enc(it) }
                         val link =
@@ -218,13 +218,13 @@ internal fun Reader.SymbolSheet(
                                 point.line
                         clipboard.setText(androidx.compose.ui.text.AnnotatedString(link))
                         onDismiss()
-                        message = "Ссылка на строку скопирована"
+                        message = "Line link copied"
                     }
                 }
                 if (searching)
                     IconButton(
                         onClick = { searching = false },
-                        modifier = Modifier.semantics { contentDescription = "Назад" },
+                        modifier = Modifier.semantics { contentDescription = "Back" },
                     ) {
                         Mark(SymbolIcon.Back)
                     }
@@ -239,7 +239,7 @@ internal fun Reader.SymbolSheet(
                         overflow = TextOverflow.Ellipsis,
                     )
                     Text(
-                        if (searching) "Совпадения в диффе"
+                        if (searching) "Matches in diff"
                         else
                             (if (anchor.left) "BASE" else "HEAD") +
                                 "  ·  " +
@@ -255,13 +255,13 @@ internal fun Reader.SymbolSheet(
                 }
                 IconButton(
                     onClick = onDismiss,
-                    modifier = Modifier.semantics { contentDescription = "Закрыть" },
+                    modifier = Modifier.semantics { contentDescription = "Close" },
                 ) {
                     Mark(SymbolIcon.Close)
                 }
             }
             if (!searching && onSide != null) {
-                Tabs(listOf("До изменения", "После изменения"), if (anchor.left) 0 else 1) {
+                Tabs(listOf("Before change", "After change"), if (anchor.left) 0 else 1) {
                     onSide(it == 0)
                 }
             }
@@ -276,7 +276,7 @@ internal fun Reader.SymbolSheet(
                 when {
                     results == null -> LinearProgressIndicator(Modifier.fillMaxWidth())
                     results.isEmpty() ->
-                        Text("В загруженном диффе совпадений нет", Modifier.padding(18.dp))
+                        Text("No matches in the loaded diff", Modifier.padding(18.dp))
                     else ->
                         LazyColumn(Modifier.heightIn(max = 420.dp)) {
                             results
@@ -359,8 +359,8 @@ internal fun Reader.SymbolSheet(
             }
             if (!searching && onComment != null) {
                 ActionButton(
-                    if (reanchor) "Привязать к строке ${point.line}"
-                    else "Комментировать строку ${point.line}",
+                    if (reanchor) "Attach to line ${point.line}"
+                    else "Comment on line ${point.line}",
                     Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 14.dp),
                     click = onComment,
                 )
@@ -397,17 +397,13 @@ internal fun Reader.SymbolChoices(
         val offer = index.offer
         if (!index.running && dep != null && offer?.first == dep && targets.isEmpty())
             item {
-                SymbolRow(
-                    SymbolIcon.Definition,
-                    "Загрузить с proxy.golang.org",
-                    offer.second.root,
-                ) {
+                SymbolRow(SymbolIcon.Definition, "Load from proxy.golang.org", offer.second.root) {
                     index.lookup(scope, dep, offer.second)
                 }
             }
         if (!index.running)
             items(packages.filter { it != dep }) { pkg ->
-                SymbolRow(SymbolIcon.Find, "Искать в пакете", pkg.path) { choosePackage(pkg) }
+                SymbolRow(SymbolIcon.Find, "Search package", pkg.path) { choosePackage(pkg) }
             }
         items(targets) { dst ->
             val snippet = if (dst.path == point.path) index.sourceLine(dst.line) else ""
@@ -415,9 +411,9 @@ internal fun Reader.SymbolChoices(
             SymbolRow(
                 SymbolIcon.Definition,
                 when {
-                    !dst.exact -> "Кандидат по имени"
-                    same -> "Объявление на этой строке"
-                    else -> "Перейти к определению"
+                    !dst.exact -> "Name match"
+                    same -> "Declaration on this line"
+                    else -> "Go to definition"
                 },
                 "${dst.path.removePrefix("/@go/")}:${dst.line}",
                 snippet,
@@ -427,14 +423,14 @@ internal fun Reader.SymbolChoices(
         }
         if (fromDiff && targets.none { it.exact && it.path == point.path && it.line == point.line })
             item {
-                SymbolRow(SymbolIcon.File, "Открыть файл", "${point.path}:${point.line}") {
+                SymbolRow(SymbolIcon.File, "Open file", "${point.path}:${point.line}") {
                     open(here)
                 }
             }
         item {
             SymbolRow(
                 SymbolIcon.Find,
-                if (fromDiff) "Найти в диффе" else "Найти в файле",
+                if (fromDiff) "Find in diff" else "Find in file",
                 onClick = search,
             )
         }

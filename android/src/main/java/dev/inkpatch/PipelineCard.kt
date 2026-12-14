@@ -1,6 +1,8 @@
 package dev.inkpatch
 
-import android.text.format.DateUtils
+import android.icu.text.RelativeDateTimeFormatter
+import android.icu.text.RelativeDateTimeFormatter.Direction
+import android.icu.text.RelativeDateTimeFormatter.RelativeUnit
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
@@ -17,10 +19,11 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import java.time.Instant
+import java.util.Locale
 import kotlinx.coroutines.CancellationException
 
 internal fun stages(jobs: List<Pipeline>) =
-    jobs.sortedBy { it.id }.groupBy { it.stage.ifBlank { "Задания" } }
+    jobs.sortedBy { it.id }.groupBy { it.stage.ifBlank { "Jobs" } }
 
 internal fun stageStatus(jobs: List<Pipeline>): String {
     val states =
@@ -134,12 +137,12 @@ internal typealias JobAction = (Pipeline, String) -> Unit
 
 internal fun Pipeline.actionLabel() =
     when (status) {
-        "manual" -> "Запустить"
+        "manual" -> "Run"
         "success",
         "failed",
-        "canceled" -> "Повторить"
+        "canceled" -> "Retry"
         "running",
-        "pending" -> "Остановить"
+        "pending" -> "Stop"
         else -> null
     }
 
@@ -163,13 +166,13 @@ internal fun Reader.OverviewPipeline(
         if (current != null && label != null)
             AlertDialog(
                 onDismissRequest = { pending = null },
-                title = { Text("$label задание?") },
+                title = { Text("$label job?") },
                 text = {
                     Text(
-                        "${job.name} · #${job.id}\nПайплайн #${current.id} · ${current.sha.take(8)}"
+                        "${job.name} · #${job.id}\nPipeline #${current.id} · ${current.sha.take(8)}"
                     )
                 },
-                dismissButton = { Btn("Отмена") { pending = null } },
+                dismissButton = { Btn("Cancel") { pending = null } },
                 confirmButton = {
                     ActionButton(label, primary = true, enabled = writable && !busy) {
                         pending = null
@@ -178,11 +181,11 @@ internal fun Reader.OverviewPipeline(
                             try {
                                 tools.changeJob(current, 1, job, job.sourcePage)
                             } catch (e: java.io.IOException) {
-                                error("Ответ не получен. Обновите CI перед повтором")
+                                error("No response. Refresh CI before retrying")
                             }
                         }) {
                             generation++
-                            message = "Запрос выполнен"
+                            message = "Request completed"
                         }
                     }
                 },
@@ -258,19 +261,19 @@ internal fun PipelineTitle(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     val status =
                         when (run.status) {
-                            "success" -> "прошёл"
-                            "failed" -> "завершился с ошибкой"
-                            "canceled" -> "отменён"
-                            "running" -> "выполняется"
-                            "skipped" -> "пропущен"
-                            "pending" -> "в очереди"
+                            "success" -> "passed"
+                            "failed" -> "failed"
+                            "canceled" -> "canceled"
+                            "running" -> "running"
+                            "skipped" -> "skipped"
+                            "pending" -> "queued"
                             else -> run.status
                         }
                     val link =
                         if (color) MaterialTheme.colorScheme.primary else LocalContentColor.current
                     Text(
                         buildAnnotatedString {
-                            append("Пайплайн ")
+                            append("Pipeline ")
                             withStyle(SpanStyle(color = link)) { append("#${run.id}") }
                             append(" $status")
                         },
@@ -306,7 +309,7 @@ internal fun PipelineTitle(
                 }
                 if (run.coverage.isNotBlank())
                     Text(
-                        "Покрытие тестами ${run.coverage}%",
+                        "Test coverage ${run.coverage}%",
                         style = MaterialTheme.typography.bodySmall,
                     )
                 if (!wide && !jobs.isNullOrEmpty()) Chain(jobs, color, action)
@@ -355,7 +358,7 @@ internal fun StageGraph(
                             )
                         }
                         val label = job.actionLabel()
-                        Btn("Лог") { trace(job) }
+                        Btn("Log") { trace(job) }
                         if (writable && label != null) Btn(label) { action(job, label) }
                     }
                 }
@@ -364,25 +367,34 @@ internal fun StageGraph(
     }
 }
 
-internal fun requestAge(updated: String): String =
-    runCatching {
-            DateUtils.getRelativeTimeSpanString(
-                    Instant.parse(updated).toEpochMilli(),
-                    System.currentTimeMillis(),
-                    DateUtils.MINUTE_IN_MILLIS,
-                )
-                .toString()
+private val relativeTime by lazy { RelativeDateTimeFormatter.getInstance(Locale.ENGLISH) }
+
+internal fun requestAge(updated: String): String {
+    val then = runCatching { Instant.parse(updated) }.getOrNull() ?: return ""
+    val delta = Instant.now().epochSecond - then.epochSecond
+    val minutes = kotlin.math.abs(delta) / 60
+    if (minutes == 0L) return "Just now"
+    val (count, unit) =
+        when {
+            minutes < 60 -> minutes to RelativeUnit.MINUTES
+            minutes < 1440 -> minutes / 60 to RelativeUnit.HOURS
+            else -> minutes / 1440 to RelativeUnit.DAYS
         }
-        .getOrDefault("")
+    return relativeTime.format(
+        count.toDouble(),
+        if (delta < 0) Direction.NEXT else Direction.LAST,
+        unit,
+    )
+}
 
 internal fun ciLabel(status: String) =
     when (status) {
-        "success" -> "Пройден"
-        "failed" -> "Ошибка"
-        "running" -> "Выполняется"
-        "pending" -> "В очереди"
-        "canceled" -> "Отменён"
-        "manual" -> "Вручную"
-        "skipped" -> "Пропущен"
+        "success" -> "Passed"
+        "failed" -> "Error"
+        "running" -> "Running"
+        "pending" -> "Queued"
+        "canceled" -> "Canceled"
+        "manual" -> "Manual"
+        "skipped" -> "Skipped"
         else -> status
     }

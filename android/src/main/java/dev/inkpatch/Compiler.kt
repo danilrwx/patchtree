@@ -138,15 +138,13 @@ internal class Compiler(private val context: Context) {
                             v: WebView,
                             detail: RenderProcessGoneDetail,
                         ): Boolean {
-                            result.completeExceptionally(
-                                IllegalStateException("Процесс индексации остановлен")
-                            )
+                            result.completeExceptionally(IllegalStateException("Indexing stopped"))
                             return true
                         }
                     }
                 view.addJavascriptInterface(bridge, "ReaderIndex")
                 view.loadUrl(origin + "index.html")
-                withTimeoutOrNull(45000) { result.await() } ?: error("Индексация не ответила")
+                withTimeoutOrNull(45000) { result.await() } ?: error("Indexer timed out")
             } finally {
                 result.cancel()
                 view.destroy()

@@ -196,7 +196,7 @@ fun Author(info: NoteInfo) {
         }
         if (info.bot)
             Text(
-                "Бот",
+                "Bot",
                 Modifier.border(1.dp, ink, RoundedCornerShape(5.dp))
                     .padding(horizontal = 6.dp, vertical = 1.dp),
                 style = MaterialTheme.typography.labelSmall,
@@ -225,9 +225,9 @@ fun SuggestedChange(change: Suggestion, context: SuggestionContext) {
         ) {
             Text(
                 when {
-                    change.applied -> "✓ Применено"
-                    change.applicable == false -> "Нельзя применить"
-                    else -> "Предложенная правка"
+                    change.applied -> "✓ Applied"
+                    change.applicable == false -> "Cannot apply"
+                    else -> "Suggested change"
                 },
                 Modifier.weight(1f),
                 fontWeight = FontWeight.SemiBold,
@@ -242,7 +242,7 @@ fun SuggestedChange(change: Suggestion, context: SuggestionContext) {
         HorizontalDivider()
         if (change.before == null)
             Text(
-                "Исходный код недоступен",
+                "Source code unavailable",
                 Modifier.padding(9.dp),
                 style = MaterialTheme.typography.bodySmall,
             )
@@ -314,7 +314,7 @@ fun SuggestedChange(change: Suggestion, context: SuggestionContext) {
         }
         if (change.after.isEmpty())
             Text(
-                "Удалить строки",
+                "Delete lines",
                 Modifier.padding(9.dp),
                 style = MaterialTheme.typography.labelMedium,
             )

@@ -30,7 +30,7 @@ internal fun Reader.ImageDiff(patch: Patch) {
             if (patch.oneSided && left != patch.deleted) continue
             val path = if (left) patch.old else patch.path
             val sha = if (left) r.base else r.head
-            val label = if (left) "До" else "После"
+            val label = if (left) "Before" else "After"
             key(sha, path, left) {
                 var image by remember {
                     mutableStateOf<androidx.compose.ui.graphics.ImageBitmap?>(null)
@@ -68,7 +68,7 @@ internal fun Reader.ImageDiff(patch: Patch) {
                     val bitmap = image
                     if (bitmap != null)
                         Image(bitmap, label, Modifier.fillMaxWidth().heightIn(max = 300.dp))
-                    else Text(if (loading) "Загрузка…" else "Предпросмотр недоступен")
+                    else Text(if (loading) "Loading…" else "Preview unavailable")
                 }
             }
         }
@@ -118,11 +118,11 @@ internal fun Reader.RemoteMarkdown(raw: String, context: SuggestionContext) {
     Column(Modifier.verticalScroll(rememberScrollState()).padding(12.dp)) {
         when {
             failed -> {
-                Text("Сервер недоступен · локальный просмотр")
+                Text("Server unavailable · local preview")
                 Markdown(raw, context = context)
             }
             text != null -> SelectionContainerForPreview(text!!)
-            else -> Text("Загрузка…")
+            else -> Text("Loading…")
         }
     }
 }

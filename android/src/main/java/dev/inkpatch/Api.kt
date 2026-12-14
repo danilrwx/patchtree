@@ -2,142 +2,17 @@ package dev.inkpatch
 
 import java.net.*
 import java.util.Base64
-import javax.net.ssl.HttpsURLConnection
 import org.json.JSONArray
 import org.json.JSONObject as J
 
-fun enc(s: String) = URLEncoder.encode(s, "UTF-8").replace("+", "%20")
-
-fun origin(base: String): String {
-    val u = URI(base.trim().trimEnd('/'))
-    require(
-        u.scheme == "https" &&
-            u.host != null &&
-            u.rawUserInfo == null &&
-            u.rawQuery == null &&
-            u.rawFragment == null &&
-            u.path.orEmpty().isEmpty()
-    ) {
-        "Введите HTTPS origin"
-    }
-    return u.toString()
-}
-
-internal class MissingResource : IllegalStateException("Нет доступа или ресурс отсутствует")
-
-fun interface Transport {
-    fun call(path: String, body: J?, method: String): String
-}
-
-class Http(base: String, val token: () -> String?) : Transport {
-    private val host = origin(base)
-
-    override fun call(path: String, body: J?, method: String): String =
-        request(path, body, method, "application/json") {
-            it.bufferedReader().use { reader -> reader.readText() }
-        }
-
-    fun image(path: String, github: Boolean): ByteArray =
-        request(
-            path,
-            null,
-            "GET",
-            if (github) "application/vnd.github.raw+json" else "application/octet-stream",
-        ) { stream ->
-            val bytes = java.io.ByteArrayOutputStream()
-            val block = ByteArray(16384)
-            while (true) {
-                val n = stream.read(block)
-                if (n < 0) break
-                check(bytes.size() + n <= 8 * 1024 * 1024)
-                bytes.write(block, 0, n)
-            }
-            bytes.toByteArray()
-        }
-
-    fun log(path: String, github: Boolean): String =
-        request(
-            path,
-            null,
-            "GET",
-            if (github) "application/vnd.github+json" else "text/plain",
-            github,
-            ::logTail,
-        )
-
-    private fun <T> request(
-        path: String,
-        body: J?,
-        method: String,
-        accept: String,
-        signedLog: Boolean = false,
-        read: (java.io.InputStream) -> T,
-    ): T {
-        require(path.startsWith("/") && !path.startsWith("//") && '\\' !in path)
-        val url = URL(host + path)
-        require(url.toURI().rawAuthority == URI(host).rawAuthority)
-        val c = url.openConnection() as HttpsURLConnection
-        try {
-            c.instanceFollowRedirects = false
-            c.connectTimeout = 12000
-            c.readTimeout = 25000
-            c.requestMethod = method
-            token()?.let { c.setRequestProperty("Authorization", "Bearer $it") }
-            c.setRequestProperty("Accept", accept)
-            c.useCaches = false
-            if (body != null) {
-                c.doOutput = true
-                c.setRequestProperty("Content-Type", "application/json")
-                val bytes = body.toString().toByteArray()
-                c.setFixedLengthStreamingMode(bytes.size)
-                c.outputStream.use { it.write(bytes) }
-            }
-            when (val n = c.responseCode) {
-                in 200..299 -> return c.inputStream.use(read)
-                401 -> error("Подключите аккаунт заново или проверьте срок действия токена")
-                403 -> error("Недостаточно прав или лимит API")
-                404 -> throw MissingResource()
-                302 -> {
-                    check(signedLog && host == "https://api.github.com")
-                    val target = URL(c.getHeaderField("Location"))
-                    check(
-                        target.protocol == "https" &&
-                            target.userInfo == null &&
-                            target.port in listOf(-1, 443)
-                    )
-                    val download = target.openConnection() as HttpsURLConnection
-                    try {
-                        download.instanceFollowRedirects = false
-                        download.connectTimeout = 12000
-                        download.readTimeout = 25000
-                        download.useCaches = false
-                        check(download.responseCode == 200) { "Лог недоступен" }
-                        return download.inputStream.use(read)
-                    } finally {
-                        download.disconnect()
-                    }
-                }
-                in 300..399 -> error("Перенаправление запрещено")
-                else -> error("HTTP $n")
-            }
-        } finally {
-            c.disconnect()
-        }
-    }
-}
-
-fun JSONArray.objects() = List(length()) { getJSONObject(it) }
-
-fun J.str(k: String) = if (isNull(k)) "" else get(k).toString()
-
 class Api(val gh: Boolean, val http: Transport) : Source {
-    private val prefix = if (gh) "" else "/api/v4"
+    internal val prefix = if (gh) "" else "/api/v4"
 
-    private fun get(path: String) = http.call(prefix + path, null, "GET")
+    internal fun get(path: String) = http.call(prefix + path, null, "GET")
 
-    private fun obj(path: String) = J(get(path))
+    internal fun obj(path: String) = J(get(path))
 
-    private fun page(path: String, p: Int, size: Int = 30) =
+    internal fun page(path: String, p: Int, size: Int = 30) =
         path + (if ('?' in path) "&" else "?") + "page=$p&per_page=$size"
 
     internal fun all(path: String): List<J> = buildList {
@@ -163,7 +38,7 @@ class Api(val gh: Boolean, val http: Transport) : Source {
         return rows.objects().map { it.getString(if (gh) "full_name" else "path_with_namespace") }
     }
 
-    private fun author(data: J): String? =
+    internal fun author(data: J): String? =
         data
             .optJSONObject(if (gh) "user" else "author")
             ?.str(if (gh) "login" else "username")
@@ -191,7 +66,7 @@ class Api(val gh: Boolean, val http: Transport) : Source {
         )
     }
 
-    private fun starPath(repo: String) =
+    internal fun starPath(repo: String) =
         "/user/starred/" + repo.split("/").joinToString("/") { enc(it) }
 
     internal fun starred(repo: String): Boolean {
@@ -308,7 +183,7 @@ class Api(val gh: Boolean, val http: Transport) : Source {
         }
     }
 
-    private fun patches(rows: List<J>) =
+    internal fun patches(rows: List<J>) =
         rows.map {
             val name = it.getString(if (gh) "filename" else "new_path")
             val diff = it.str(if (gh) "patch" else "diff").trimEnd('\n')
@@ -367,7 +242,7 @@ class Api(val gh: Boolean, val http: Transport) : Source {
         return patches(all(project(e.repo) + "/repository/commits/" + rev.sha + "/diff"))
     }
 
-    private fun head(j: J) =
+    internal fun head(j: J) =
         if (gh) j.getJSONObject("head").getString("sha") else j.getString("sha")
 
     override fun read(e: Entry): Review {
@@ -383,7 +258,7 @@ class Api(val gh: Boolean, val http: Transport) : Source {
                     .getJSONObject("merge_base_commit")
                     .getString("sha")
             else refs!!.getString("base_sha")
-        check(gh || head == refs!!.getString("head_sha")) { "Дифф обновляется" }
+        check(gh || head == refs!!.getString("head_sha")) { "Updating diff" }
         val files = patches(all(path + if (gh) "/files" else "/diffs"))
         val events = mutableListOf<Discussion>()
         if (gh) {
@@ -520,7 +395,7 @@ class Api(val gh: Boolean, val http: Transport) : Source {
         }
         val ci =
             if (gh) githubChecks(e.repo, head) else j.optJSONObject("head_pipeline")?.str("status")
-        check(head(obj(path)) == head) { "HEAD изменился" }
+        check(head(obj(path)) == head) { "HEAD changed" }
         return Review(
             j.str("title"),
             j.str(if (gh) "body" else "description"),
@@ -586,119 +461,8 @@ class Api(val gh: Boolean, val http: Transport) : Source {
         if (!gh) return get("$root/repository/files/${enc(path)}/raw?ref=$sha")
         val data =
             obj("$root/contents/" + path.split('/').joinToString("/") { enc(it) } + "?ref=$sha")
-        check(data.str("encoding") == "base64") { "Файл слишком большой" }
+        check(data.str("encoding") == "base64") { "File too large" }
         return Base64.getMimeDecoder().decode(data.getString("content")).decodeToString()
-    }
-
-    internal fun serverDrafts(e: Entry): List<ServerDraft> {
-        require(!gh)
-        return all(request(e) + "/draft_notes").map {
-            val pos = it.optJSONObject("position")
-            ServerDraft(
-                it.getLong("id"),
-                it.getString("note"),
-                pos?.str(if (pos.isNull("new_line")) "old_path" else "new_path").orEmpty(),
-                pos?.str("head_sha").orEmpty(),
-                pos?.optInt(if (pos.isNull("new_line")) "old_line" else "new_line") ?: 0,
-                pos != null && pos.isNull("new_line"),
-                it.str("discussion_id").ifBlank { it.str("in_reply_to_discussion_id") },
-            )
-        }
-    }
-
-    internal fun changeDraft(e: Entry, r: Review, row: ServerDraft, body: String?): ServerDraft? {
-        require(!gh && "Comment" in r.actions && (body == null || body.isNotBlank()))
-        check(row in serverDrafts(e)) { "Черновик изменился. Откройте ревью заново" }
-        val path = prefix + request(e) + "/draft_notes/" + row.id
-        if (body == null) http.call(path, null, "DELETE")
-        else {
-            check((row.head.isBlank() || row.head == r.head) && head(obj(request(e))) == r.head) {
-                "HEAD изменился"
-            }
-            http.call(path, J().put("note", body), "PUT")
-        }
-        return body?.let { row.copy(body = it) }
-    }
-
-    internal fun approvedBy(e: Entry, login: String): Boolean {
-        require(!gh)
-        return obj(request(e) + "/approvals").optJSONArray("approved_by")?.objects().orEmpty().any {
-            it.optJSONObject("user")?.str("username") == login
-        }
-    }
-
-    internal fun finishReview(
-        e: Entry,
-        r: Review,
-        rows: List<ServerDraft>,
-        summary: String,
-        action: String,
-    ) {
-        require(!gh && "Comment" in r.actions)
-        require(
-            action in listOf("Comment", "Unapprove", "Request changes") ||
-                action == "Approve" && action in r.actions
-        )
-        require(action != "Comment" || rows.isNotEmpty() || summary.isNotBlank())
-        if (rows.isNotEmpty()) publish(e, r, rows)
-        if (summary.isNotBlank()) {
-            check(head(obj(request(e))) == r.head) { "HEAD изменился. Проверьте ревью в GitLab" }
-            http.call(prefix + request(e) + "/notes", J().put("body", summary), "POST")
-        }
-        if (action != "Comment") send(e, r, Draft(r.head), action)
-    }
-
-    internal fun publish(e: Entry, r: Review, expected: List<ServerDraft>) {
-        require(!gh && expected.isNotEmpty() && "Comment" in r.actions)
-        check(expected.all { it.head.isBlank() || it.head == r.head }) {
-            "В ревью есть устаревшие черновики"
-        }
-        check(serverDrafts(e) == expected && head(obj(request(e))) == r.head) {
-            "Ревью изменилось. Обновите список"
-        }
-        http.call(prefix + request(e) + "/draft_notes/bulk_publish", null, "POST")
-    }
-
-    internal fun noteAction(
-        e: Entry,
-        r: Review,
-        info: NoteInfo,
-        op: NoteOperation,
-        body: String,
-        suggestion: Long?,
-    ) {
-        require("Comment" in r.actions)
-        val note = requireNotNull(info.noteId)
-        require(r.threads.any { it.metadata?.contains(info) == true })
-        if (op != NoteOperation.Apply) require(info.login == identity())
-        check(head(obj(request(e))) == r.head) { "HEAD изменился" }
-        val thread = r.threads.first { it.metadata?.contains(info) == true }
-        val url =
-            if (gh)
-                project(e.repo) +
-                    (if (thread.id == "__issue") "/issues/comments/" else "/pulls/comments/") +
-                    note
-            else prefix + request(e) + "/notes/" + note
-        when (op) {
-            NoteOperation.Edit -> {
-                require(body.isNotBlank())
-                http.call(url, J().put("body", body), if (gh) "PATCH" else "PUT")
-            }
-            NoteOperation.Delete -> http.call(url, null, "DELETE")
-            NoteOperation.Apply -> {
-                require(
-                    suggestion != null &&
-                        info.suggestions.any {
-                            it.id == suggestion && !it.applied && it.applicable == true
-                        }
-                )
-                if (gh) {
-                    commitSuggestion(e, r, thread, info.suggestions.single { it.id == suggestion })
-                    return
-                }
-                http.call(prefix + project(e.repo) + "/suggestions/$suggestion/apply", null, "PUT")
-            }
-        }
     }
 
     override fun send(e: Entry, r: Review, d: Draft, action: String) {
@@ -711,7 +475,7 @@ class Api(val gh: Boolean, val http: Transport) : Source {
                 "Comment" in r.actions
             else action in r.actions
         )
-        require(d.sha == r.head && head(obj(path)) == r.head) { "HEAD изменился" }
+        require(d.sha == r.head && head(obj(path)) == r.head) { "HEAD changed" }
         if (gh && resolve) {
             resolveGithub(r.threads.first { it.id == d.reply }, action == "Resolve")
             return
@@ -748,7 +512,7 @@ class Api(val gh: Boolean, val http: Transport) : Source {
                         ?.optJSONArray("errors")
                         ?.length() == 0
             ) {
-                "GitLab отклонил запрос изменений"
+                "GitLab rejected the change request"
             }
             return
         }
@@ -811,50 +575,4 @@ class Api(val gh: Boolean, val http: Transport) : Source {
             http.call(prefix + path + endpoint, J().put("resolved", action == "Resolve"), "PUT")
         else http.call(prefix + path + endpoint, body, "POST")
     }
-}
-
-// GitLab line codes use both running counters even for a one-sided change.
-internal fun Patch.gitlabRange(anchor: Anchor): J {
-    val sha =
-        java.security.MessageDigest.getInstance("SHA-1").digest(path.toByteArray()).joinToString(
-            ""
-        ) {
-            "%02x".format(it)
-        }
-    val header = Regex("^@@ -(\\d+)(?:,\\d+)? \\+(\\d+)")
-    var oldNo = 0
-    var newNo = 0
-    var first: J? = null
-    for (row in diff.lineSequence()) {
-        val sign = row.firstOrNull() ?: continue
-        if (sign == '@') {
-            val match = header.find(row) ?: continue
-            oldNo = match.groupValues[1].toInt()
-            newNo = match.groupValues[2].toInt()
-            first = null
-            continue
-        }
-        if (sign !in " +-") continue
-        val number = if (anchor.left) oldNo else newNo
-        if (
-            sign != (if (anchor.left) '+' else '-') &&
-                (number == anchor.start || number == anchor.number)
-        ) {
-            val point =
-                J().put("line_code", sha + "_" + oldNo + "_" + newNo)
-                    .put(
-                        "type",
-                        when (sign) {
-                            '+' -> "new"
-                            '-' -> "old"
-                            else -> J.NULL
-                        },
-                    )
-            if (number == anchor.start) first = point
-            else if (first != null) return J().put("start", first).put("end", point)
-        }
-        if (sign != '+') oldNo++
-        if (sign != '-') newNo++
-    }
-    error("Диапазон строк изменился")
 }

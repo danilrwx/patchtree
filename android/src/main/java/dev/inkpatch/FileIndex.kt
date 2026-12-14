@@ -60,7 +60,7 @@ internal constructor(
     private val compiler: Compiler? = null,
     private val load: (String) -> String,
 ) {
-    var stage by mutableStateOf("Открываю $path")
+    var stage by mutableStateOf("Opening $path")
     var progress by mutableStateOf<Float?>(null)
     var symbols by mutableStateOf<Symbols?>(null)
     var failure by mutableStateOf("")
@@ -116,7 +116,7 @@ internal constructor(
         try {
             symbols =
                 withContext(indexWorker) {
-                    stage = "Чтение кэша"
+                    stage = "Reading cache"
                     val cached =
                         if (force || symbols != null) null
                         else
@@ -126,7 +126,7 @@ internal constructor(
                                 else -> null
                             }
                     if (lines.isEmpty()) {
-                        if (cached == null) stage = "Чтение файла · " + path.substringAfterLast('/')
+                        if (cached == null) stage = "Reading file · " + path.substringAfterLast('/')
                         lines = load(path).lines()
                     }
                     ensureActive()
@@ -136,34 +136,34 @@ internal constructor(
                         return@withContext cached.symbols
                     }
                     val code = lines.joinToString("\n")
-                    stage = "Разбор · " + path.substringAfterLast('/')
+                    stage = "Parsing · " + path.substringAfterLast('/')
                     val names = tags(path, lines)
                     val sources = linkedMapOf(path to code)
                     if (packageFiles) {
-                        stage = "Список файлов пакета"
+                        stage = "Package files"
                         val paths =
                             external?.paths(path.substringBeforeLast('/', ""))?.filter {
                                 it != path
                             } ?: adapter.siblings(entry, sha, path)
                         val selected = paths.take(32)
                         if (paths.size > selected.size)
-                            failure = "Пакет прочитан частично · 32 из ${paths.size}"
+                            failure = "Package partially loaded · 32 of ${paths.size}"
                         var size = code.length
                         for ((i, other) in selected.withIndex()) {
                             ensureActive()
                             progress = i.toFloat() / selected.size
-                            stage = "${i+1} из ${selected.size} · " + other.substringAfterLast('/')
+                            stage = "${i+1} of ${selected.size} · " + other.substringAfterLast('/')
                             val text =
                                 try {
                                     load(other)
                                 } catch (e: Exception) {
                                     if (e is CancellationException) throw e
-                                    failure = "Часть файлов недоступна"
+                                    failure = "Some files are unavailable"
                                     continue
                                 }
                             size += text.length
                             if (size > 4000000) {
-                                failure = "Крупный пакет прочитан частично"
+                                failure = "Large package partially loaded"
                                 break
                             }
                             sources[other] = text
@@ -171,12 +171,12 @@ internal constructor(
                     }
                     ensureActive()
                     progress = null
-                    stage = "Проверка типов · файлов: ${sources.size}"
+                    stage = "Type checking · files: ${sources.size}"
                     val refs =
                         if (path.endsWith(".go")) {
                             if (checker != null) checker.invoke(path, sources, emptyMap())
                             else {
-                                failure = "Модуль Go недоступен"
+                                failure = "Module Go unavailable"
                                 emptyList()
                             }
                         } else if (compiler?.supports(path) == true) {
@@ -222,9 +222,9 @@ internal constructor(
         } catch (e: Exception) {
             failure =
                 when (e) {
-                    is java.io.IOException -> "Нет доступа к файлу или модулю Go"
-                    is IllegalStateException -> e.message ?: "Ошибка индексации"
-                    else -> "Не удалось построить индекс"
+                    is java.io.IOException -> "Cannot access file or module Go"
+                    is IllegalStateException -> e.message ?: "Indexing failed"
+                    else -> "Could not build index"
                 }
             if (symbols == null && lines.isNotEmpty())
                 symbols =
@@ -251,7 +251,7 @@ internal constructor(
         )
             return
         running = true
-        stage = "Поиск в зависимостях"
+        stage = "Search dependencies"
         try {
             val usages =
                 withContext(indexWorker) {
@@ -268,7 +268,7 @@ internal constructor(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            failure = e.message ?: "Не удалось открыть зависимости"
+            failure = e.message ?: "Could not open dependencies"
         } finally {
             running = false
         }
@@ -320,7 +320,7 @@ internal constructor(
                 offer = dep to req
                 if (req != approved) return null
             }
-            stage = "Загрузка · " + req.root
+            stage = "Loading · " + req.root
             provider.download(req)
         }
         offer = null
@@ -338,7 +338,7 @@ internal constructor(
                 running = true
                 offer = null
                 importError = ""
-                stage = "Поиск модуля · " + dep.path.substringAfterLast('/')
+                stage = "Find module · " + dep.path.substringAfterLast('/')
                 try {
                     val next =
                         withContext(indexWorker) {
@@ -384,7 +384,7 @@ internal constructor(
                                 )
                             for ((i, file) in paths.withIndex()) {
                                 ensureActive()
-                                stage = "${i+1} из ${paths.size} · " + file.substringAfterLast('/')
+                                stage = "${i+1} of ${paths.size} · " + file.substringAfterLast('/')
                                 progress = i.toFloat() / paths.size
                                 val code = load(file)
                                 size += code.length
@@ -395,7 +395,7 @@ internal constructor(
                                 if (decl.containsMatchIn(code)) break
                             }
                             ensureActive()
-                            stage = "Проверка типов · " + dep.symbol
+                            stage = "Type checking · " + dep.symbol
                             progress = null
                             val refs =
                                 checker
@@ -416,7 +416,7 @@ internal constructor(
                 } catch (e: Exception) {
                     importError =
                         (e as? IllegalStateException)?.message
-                            ?: ("Не удалось загрузить пакет " + dep.path.substringAfterLast('/'))
+                            ?: ("Could not load package " + dep.path.substringAfterLast('/'))
                 } finally {
                     running = false
                     progress = null

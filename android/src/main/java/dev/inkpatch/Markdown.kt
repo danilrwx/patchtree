@@ -365,7 +365,7 @@ fun summary(note: String): AnnotatedString {
     return buildAnnotatedString {
             when (first) {
                 is FencedCodeBlock ->
-                    if (isSuggestion(first.info)) append("Предложение изменения")
+                    if (isSuggestion(first.info)) append("Suggestion")
                     else append(first.literal.lineSequence().first())
                 is IndentedCodeBlock -> append(first.literal.lineSequence().first())
                 else -> inlineNodes(first)

@@ -192,9 +192,9 @@ class Demo(var pushed: Boolean = false) : Source {
                 "old.go",
                 "reader.go",
                 "@@ -1,3 +1,3 @@\n package reader\n-func Load() { Old() }\n+func Load() { $name() } // " +
-                    "данные 🌿 ".repeat(6) +
+                    "data 🌿 ".repeat(6) +
                     "\n-func Old() {}\n+func $name() {}" +
-                    "\n@@ -8,4 +8,6 @@\n func run(a A, b B) {\n-    a.Run()\n+    // Проверяем оба обработчика\n+    a.Run()\n+    b.Run()\n }\n ",
+                    "\n@@ -8,4 +8,6 @@\n func run(a A, b B) {\n-    a.Run()\n+    // Checking both handlers\n+    a.Run()\n+    b.Run()\n }\n ",
             )
         return Review(
             e.title,
@@ -209,8 +209,8 @@ class Demo(var pushed: Boolean = false) : Source {
                     "1",
                     Anchor("reader.go", 2, false),
                     listOf(
-                        "Ada · **Ошибка чтения** в `Load()`?\n\n> Что произойдёт при пустом вводе?\n\n- Вернуть ошибку\n- Добавить *тест*",
-                        "review-bot · @ada Можно вернуть ошибку вызывающему коду.\n\n````suggestion:-0+0\nfunc Load() error {\n    return $name()\n}\n````",
+                        "Ada · **Read error** in `Load()`?\n\n> What happens with empty input?\n\n- Return an error\n- Add *test*",
+                        "review-bot · @ada Consider returning the error to the caller.\n\n````suggestion:-0+0\nfunc Load() error {\n    return $name()\n}\n````",
                     ),
                     resolve = true,
                     metadata =
@@ -231,10 +231,10 @@ class Demo(var pushed: Boolean = false) : Source {
                 "fed" -> "ReadNext"
                 else -> "Read"
             }
-        val suffix = if (sha == "abc") "" else " // " + "данные 🌿 ".repeat(6)
+        val suffix = if (sha == "abc") "" else " // " + "data 🌿 ".repeat(6)
         val block =
             if (sha == "abc") "    a.Run()"
-            else "    // Проверяем оба обработчика\n    a.Run()\n    b.Run()"
+            else "    // Checking both handlers\n    a.Run()\n    b.Run()"
         return "package reader\nfunc Load() { $name() }$suffix\nfunc $name() {}\nfunc (a A) Run() {}\nfunc (b B) Run() {}\ntype A struct{}\ntype B struct{}\nfunc run(a A, b B) {\n$block\n}\n\n"
     }
 

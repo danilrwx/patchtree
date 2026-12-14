@@ -34,7 +34,7 @@ internal class GitlabLogin(val base: String, val client: String, val write: Bool
                 callback.getQueryParameter("state") == state
         )
         val code = callback.getQueryParameter("code")
-        check(!code.isNullOrBlank()) { "GitLab не подтвердил вход" }
+        check(!code.isNullOrBlank()) { "GitLab did not confirm sign-in" }
         return gitlabToken(
             Http(base) { null },
             client,

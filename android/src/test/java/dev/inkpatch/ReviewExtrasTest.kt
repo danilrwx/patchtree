@@ -16,12 +16,12 @@ class ReviewExtrasTest {
                 metadata = listOf(NoteInfo("bob", "Bob", true), NoteInfo("me", "Me", false)),
                 resolvable = true,
             )
-        assertTrue(thread.matchesScope("Мои", "me", false))
-        assertTrue(thread.matchesScope("Боты", "me", false))
-        assertTrue(thread.matchesScope("Упоминания", "Alice", false))
-        assertFalse(thread.matchesScope("Упоминания", "me", false))
-        assertTrue(thread.matchesScope("Нерешённые", "me", false))
-        assertFalse(thread.copy(done = true).matchesScope("Нерешённые", "me", true))
+        assertTrue(thread.matchesScope("Mine", "me", false))
+        assertTrue(thread.matchesScope("Bots", "me", false))
+        assertTrue(thread.matchesScope("Mentions", "Alice", false))
+        assertFalse(thread.matchesScope("Mentions", "me", false))
+        assertTrue(thread.matchesScope("Unresolved", "me", false))
+        assertFalse(thread.copy(done = true).matchesScope("Unresolved", "me", true))
     }
 
     @Test

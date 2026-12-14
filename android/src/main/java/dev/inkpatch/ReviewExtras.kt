@@ -24,10 +24,10 @@ internal fun readyTitle(title: String) =
 
 internal fun Discussion.matchesScope(scope: String, login: String, resolved: Boolean) =
     when (scope) {
-        "Мои" -> metadata.orEmpty().any { it.login.equals(login, true) }
-        "Боты" -> metadata.orEmpty().any { it.bot }
-        "Нерешённые" -> unresolved
-        "Упоминания" ->
+        "Mine" -> metadata.orEmpty().any { it.login.equals(login, true) }
+        "Bots" -> metadata.orEmpty().any { it.bot }
+        "Unresolved" -> unresolved
+        "Mentions" ->
             notes.any {
                 mentions.findAll(it.substringAfter(" · ")).any { m ->
                     m.groupValues[1].trimEnd('.').equals(login, true)
@@ -46,14 +46,14 @@ internal fun logTail(input: java.io.InputStream): String {
         val read = input.read(ring, offset, ring.size - offset)
         if (read < 0) break
         size += read
-        check(size <= 32 * 1024 * 1024) { "Лог больше 32 МБ. Откройте задание в браузере" }
+        check(size <= 32 * 1024 * 1024) { "Log exceeds 32 MB. Open the job in a browser" }
     }
     val start = size % ring.size
     val text =
         if (size <= ring.size) ring.decodeToString(0, size)
-        else "… последние 128 КБ\n" + ring.decodeToString(start) + ring.decodeToString(0, start)
+        else "… last 128 KB\n" + ring.decodeToString(start) + ring.decodeToString(0, start)
     return text.replace(Regex("""\x1b\[[0-9;?]*[a-zA-Z]"""), "").replace("\r", "").ifBlank {
-        "Лог пуст"
+        "Log is empty"
     }
 }
 
@@ -122,18 +122,18 @@ internal fun Reader.ReviewEditors() {
             }
     }
     HorizontalDivider()
-    Text("Исполнители", style = MaterialTheme.typography.titleSmall)
+    Text("Assignees", style = MaterialTheme.typography.titleSmall)
     Text(
-        current.assignees.orEmpty().joinToString { "@$it" }.ifBlank { "Не назначены" },
+        current.assignees.orEmpty().joinToString { "@$it" }.ifBlank { "None" },
         style = MaterialTheme.typography.bodySmall,
     )
     if (!writable) return
     Row(Modifier.horizontalScroll(rememberScrollState())) {
-        Btn("Исполнители") { edit = "assignees" }
-        Btn("Метки") { edit = "labels" }
-        Btn(if (meta.draft) "Готов к ревью" else "В черновики") {
+        Btn("Assignees") { edit = "assignees" }
+        Btn("Labels") { edit = "labels" }
+        Btn(if (meta.draft) "Ready for review" else "Save draft") {
             operation =
-                Triple("draft", if (meta.draft) "Готов к ревью" else "В черновики", !meta.draft)
+                Triple("draft", if (meta.draft) "Ready for review" else "Save draft", !meta.draft)
         }
     }
     if (edit != "") {
@@ -141,12 +141,12 @@ internal fun Reader.ReviewEditors() {
         LaunchedEffect(edit) { load(1) }
         AlertDialog(
             onDismissRequest = { edit = "" },
-            title = { Text(if (edit == "labels") "Метки" else "Исполнители") },
+            title = { Text(if (edit == "labels") "Labels" else "Assignees") },
             text = {
                 Column(Modifier.verticalScroll(rememberScrollState())) {
                     if (edit == "assignees") {
-                        Field(query, "Имя пользователя") { query = it }
-                        Btn("Найти") { load(1) }
+                        Field(query, "Username") { query = it }
+                        Btn("Find") { load(1) }
                     }
                     (selected + rows).distinct().forEach { v ->
                         Btn((if (v in selected) "✓ " else "＋ ") + v) {
@@ -154,22 +154,22 @@ internal fun Reader.ReviewEditors() {
                             edit = ""
                         }
                     }
-                    if (page > 1) Btn("Назад") { load(page - 1) }
-                    if (more) Btn("Далее") { load(page + 1) }
+                    if (page > 1) Btn("Back") { load(page - 1) }
+                    if (more) Btn("Next") { load(page + 1) }
                 }
             },
-            confirmButton = { Btn("Закрыть") { edit = "" } },
+            confirmButton = { Btn("Close") { edit = "" } },
         )
     }
     operation?.let { (kind, value, add) ->
-        val title = if (kind == "draft") value else (if (add) "Добавить " else "Снять ") + value
+        val title = if (kind == "draft") value else (if (add) "Add " else "Remove ") + value
         val e = entry
         AlertDialog(
             onDismissRequest = { operation = null },
             title = { Text("$title?") },
             text = { Text(e.key) },
             confirmButton = {
-                Btn("Подтвердить") {
+                Btn("Confirm") {
                     operation = null
                     task({ tools.update(kind, value, add) }) {
                         scope.launch {
@@ -179,26 +179,28 @@ internal fun Reader.ReviewEditors() {
                     }
                 }
             },
-            dismissButton = { Btn("Отмена") { operation = null } },
+            dismissButton = { Btn("Cancel") { operation = null } },
         )
     }
 }
 
 @Composable
 internal fun JobLog(tools: ReviewApi, job: Pipeline, close: () -> Unit) {
-    var lines by remember(job) { mutableStateOf(listOf("Загрузка…")) }
+    var lines by remember(job) { mutableStateOf(listOf("Loading…")) }
     val state = rememberLazyListState()
     LaunchedEffect(job) {
         lines =
             withContext(Dispatchers.IO) {
                 runCatching { tools.trace(job.id).lines() }
-                    .getOrElse { listOf("Лог недоступен. Проверьте права и срок хранения.") }
+                    .getOrElse {
+                        listOf("Log unavailable. Check permissions and retention period.")
+                    }
             }
         state.scrollToItem((lines.size - 1).coerceAtLeast(0))
     }
     Row {
         Text(job.name, Modifier.weight(1f).padding(10.dp))
-        Btn("Закрыть", close)
+        Btn("Close", close)
     }
     SelectionContainer {
         LazyColumn(Modifier.fillMaxSize(), state = state) {

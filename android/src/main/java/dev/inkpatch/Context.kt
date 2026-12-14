@@ -14,7 +14,7 @@ internal fun Patch.expand(raw: String, gaps: Set<Int>, full: Boolean): Expanded 
     var new = 1
     var ordinal = 0
     fun fill(end: Int) {
-        check(end in new..size + 1) { "Контекст не совпадает с диффом" }
+        check(end in new..size + 1) { "Context does not match the diff" }
         if (full || ordinal in gaps) {
             while (new < end) {
                 out.add(Line(old++, new, ' ', source[new - 1]))
@@ -25,11 +25,11 @@ internal fun Patch.expand(raw: String, gaps: Set<Int>, full: Boolean): Expanded 
     }
     for (row in lines()) {
         if (row.sign == '@') {
-            val m = coordinates.find("@" + row.text) ?: error("Неверный заголовок диффа")
+            val m = coordinates.find("@" + row.text) ?: error("Invalid diff header")
             fun start(i: Int) = m.groupValues[i].toInt() + if (m.groupValues[i + 1] == "0") 1 else 0
             val a = start(1)
             val b = start(3)
-            check(a - old == b - new) { "Неполный дифф" }
+            check(a - old == b - new) { "Incomplete diff" }
             fill(b)
             old = a
             new = b
@@ -37,7 +37,7 @@ internal fun Patch.expand(raw: String, gaps: Set<Int>, full: Boolean): Expanded 
         } else {
             if (row.old != null) old++
             if (row.new != null) {
-                check(new <= size && source[new - 1] == row.text) { "Файл не совпадает с диффом" }
+                check(new <= size && source[new - 1] == row.text) { "File does not match diff" }
                 new++
             }
             out.add(row)

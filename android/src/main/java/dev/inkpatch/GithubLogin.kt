@@ -32,7 +32,7 @@ internal suspend fun githubDeviceLogin(
             prompt.str("device_code").isNotBlank() &&
             prompt.str("user_code").isNotBlank()
     ) {
-        "GitHub не выдал код. Проверьте настройки Device Flow."
+        "GitHub did not issue a code. Check the device flow settings."
     }
     val deadline = now() + prompt.getLong("expires_in") * 1000
     var interval = prompt.optLong("interval", 5).coerceAtLeast(5)
@@ -48,12 +48,12 @@ internal suspend fun githubDeviceLogin(
             "authorization_pending" -> continue
             "slow_down" -> interval = maxOf(interval + 5, reply.optLong("interval"))
             "expired_token" -> break
-            "access_denied" -> error("Вход отклонён в GitHub")
+            "access_denied" -> error("Sign-in denied by GitHub")
             "" -> return reply.getString("access_token").also { check(it.isNotBlank()) }
-            else -> error("GitHub не подтвердил вход. Запросите новый код.")
+            else -> error("GitHub did not confirm sign-in. Request a new code.")
         }
     }
-    error("Срок действия кода истёк. Запросите новый код.")
+    error("Code expired. Request a new code.")
 }
 
 @Composable
@@ -89,20 +89,20 @@ internal fun Reader.GithubLogin(writes: Boolean, cancel: () -> Unit) {
         } catch (e: Exception) {
             code = ""
             failure =
-                if (e is IllegalStateException) e.message ?: "Не удалось войти"
-                else "Ошибка подключения к GitHub. Проверьте сеть и повторите вход."
+                if (e is IllegalStateException) e.message ?: "Sign-in failed"
+                else "Could not connect to GitHub. Check the network and sign in again."
         }
     }
     Column(
         Modifier.fillMaxWidth().padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Section("Вход в GitHub")
+        Section("Sign in to GitHub")
         when {
             failure.isNotBlank() -> Text(failure)
-            code.isBlank() -> Text("Подключаемся к GitHub…")
+            code.isBlank() -> Text("Connecting to GitHub…")
             else -> {
-                Text("Откройте github.com/login/device на этом или другом устройстве и введите код")
+                Text("Open github.com/login/device on this or another device and enter the code")
                 SelectionContainer {
                     Text(
                         code,
@@ -110,7 +110,7 @@ internal fun Reader.GithubLogin(writes: Boolean, cancel: () -> Unit) {
                         style = MaterialTheme.typography.headlineLarge,
                     )
                 }
-                ActionButton("Открыть GitHub", Modifier.fillMaxWidth(), primary = true) {
+                ActionButton("Open GitHub", Modifier.fillMaxWidth(), primary = true) {
                     runCatching {
                             context.startActivity(
                                 Intent(
@@ -119,13 +119,11 @@ internal fun Reader.GithubLogin(writes: Boolean, cancel: () -> Unit) {
                                 )
                             )
                         }
-                        .onFailure {
-                            message = "Откройте github.com/login/device на другом устройстве"
-                        }
+                        .onFailure { message = "Open github.com/login/device on another device" }
                 }
-                Text("После подтверждения вернитесь в Patchtree. Вход завершится автоматически.")
+                Text("After confirming, return to Patchtree. Sign-in will finish automatically.")
             }
         }
-        Btn(if (failure.isBlank()) "Отмена" else "Назад") { if (!busy) cancel() }
+        Btn(if (failure.isBlank()) "Cancel" else "Back") { if (!busy) cancel() }
     }
 }

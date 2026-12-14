@@ -57,7 +57,7 @@ internal class ReviewApi(
             (if (gh) row.getJSONObject("head") else row).str("sha") == revision &&
                 row.str("state") in listOf("open", "opened")
         ) {
-            "Обновите обзор"
+            "Refresh the overview"
         }
         return row
     }
@@ -96,21 +96,21 @@ internal class ReviewApi(
                         ?.optJSONObject("pullRequest")
                         ?.opt("isDraft") == add
                 ) {
-                    "Проверьте статус PR"
+                    "Check status PR"
                 }
             } else {
-                check(row.str("title") == entry.title) { "Заголовок изменился" }
+                check(row.str("title") == entry.title) { "Title changed" }
                 val title = if (add) "Draft: " + entry.title else readyTitle(entry.title)
                 check(title != entry.title && title.isNotBlank())
                 val result = J(api.http.call(request, J().put("title", title), "PUT"))
-                check(api.metadata(result).draft == add) { "Проверьте статус MR" }
+                check(api.metadata(result).draft == add) { "Check status MR" }
             }
             return
         }
         val issue = "$project/issues/${entry.number}"
         if (kind == "labels") {
             val labels = api.metadata(row).labels.toMutableSet()
-            check(if (add) labels.add(value) else labels.remove(value)) { "Метки изменились" }
+            check(if (add) labels.add(value) else labels.remove(value)) { "Labels changed" }
             if (gh)
                 api.http.call(
                     "$issue/labels" + if (add) "" else "/" + enc(value).replace("+", "%20"),
@@ -125,11 +125,11 @@ internal class ReviewApi(
                     "PUT",
                 )
             }
-            check((value in api.metadata(fresh()).labels) == add) { "Проверьте метки на сервере" }
+            check((value in api.metadata(fresh()).labels) == add) { "Check labels on the server" }
         } else {
             require(kind == "assignees")
             val users = people(row.getJSONArray("assignees"))
-            check(users.any { it.login == value } != add) { "Исполнители изменились" }
+            check(users.any { it.login == value } != add) { "Assignees changed" }
             if (gh)
                 api.http.call(
                     "$issue/assignees",
@@ -143,7 +143,7 @@ internal class ReviewApi(
                         JSONArray(get("$project/members/all?query=" + enc(value) + "&per_page=100"))
                             .objects()
                             .firstOrNull { it.str("username") == value }
-                    ids.add(checkNotNull(match) { "Участник не найден" }.getLong("id"))
+                    ids.add(checkNotNull(match) { "Member not found" }.getLong("id"))
                 }
                 api.http.call(
                     request,
@@ -152,7 +152,7 @@ internal class ReviewApi(
                 )
             }
             check(people(fresh().getJSONArray("assignees")).any { it.login == value } == add) {
-                "Проверьте исполнителей на сервере"
+                "Check assignees on the server"
             }
         }
     }
@@ -215,7 +215,7 @@ internal class ReviewApi(
             head.str("sha") == revision &&
                 mr.optJSONObject("milestone")?.str("title").orEmpty() == previous
         ) {
-            "Запрос изменился. Обновите обзор"
+            "Request changed. Refresh the overview"
         }
         val saved =
             if (gh)
@@ -228,7 +228,7 @@ internal class ReviewApi(
         val response = J(saved)
         val actual = response.optJSONObject("milestone")?.let(::milestone)
         check(response.has("milestone") && actual?.id == choice?.id) {
-            "Не удалось подтвердить версию. Обновите обзор"
+            "Could not verify revision. Refresh the overview"
         }
         return actual?.title.orEmpty()
     }
@@ -238,18 +238,18 @@ internal class ReviewApi(
         val current = J(get(request))
         val head = if (gh) current.getJSONObject("head") else current
         check(head.str("sha") == revision && current.str(field) == original) {
-            "MR изменился. Обновите обзор"
+            "MR changed. Refresh the overview"
         }
         val next = task.toggle(original)
         val saved = J(api.http.call(request, J().put(field, next), if (gh) "PATCH" else "PUT"))
-        check(saved.str(field) == next) { "Не удалось подтвердить отметку. Обновите обзор" }
+        check(saved.str(field) == next) { "Could not verify checkbox state. Refresh the overview" }
         return next
     }
 
     fun info(): ReviewInfo {
         val mr = J(get(request))
         val head = if (gh) mr.getJSONObject("head") else mr
-        check(head.getString("sha") == revision) { "HEAD изменился. Обновите обзор" }
+        check(head.getString("sha") == revision) { "HEAD changed. Refresh the overview" }
         val users = mr.getJSONArray(if (gh) "requested_reviewers" else "reviewers")
         return ReviewInfo(
             head.getString(if (gh) "ref" else "source_branch"),
@@ -274,11 +274,11 @@ internal class ReviewApi(
     fun assign(person: Reviewer, add: Boolean) {
         val current = info()
         check(current.open && person.login != current.author) {
-            "Проверьте автора и статус запроса"
+            "Check the author and request status"
         }
         val ids = current.reviewers.map { it.id }.toMutableSet()
         check(if (add) ids.add(person.id) else ids.remove(person.id)) {
-            "Список уже изменился. Обновите его"
+            "List already changed. Refresh it"
         }
         val response =
             if (gh)
@@ -295,7 +295,7 @@ internal class ReviewApi(
                 .map { it.getLong("id") }
                 .toSet()
         check(updated.containsAll(ids) && (person.id in updated) == add) {
-            "Проверьте список ревьюеров на сервере"
+            "Check reviewers on the server"
         }
     }
 
@@ -347,7 +347,7 @@ internal class ReviewApi(
     fun start(branch: String, workflow: Workflow?) {
         val current = info()
         check(current.open && current.branch == branch && current.sameProject) {
-            "Проверьте ветку и статус запроса"
+            "Check the branch and request status"
         }
         if (gh) {
             val id = requireNotNull(workflow).id
@@ -366,7 +366,7 @@ internal class ReviewApi(
             pipelines(runPage).any { it.id == run.id && it.sha == run.sha } &&
                 jobs(run, jobPage).any { it.id == job.id && it.status == job.status }
         ) {
-            "Задание изменилось. Обновите CI"
+            "Job changed. Refresh CI"
         }
         val action =
             when (job.status) {
@@ -376,7 +376,7 @@ internal class ReviewApi(
                 "success" -> "retry"
                 "running",
                 "pending" -> "cancel"
-                else -> error("Действие недоступно")
+                else -> error("Action unavailable")
             }
         api.http.call("$project/jobs/${job.id}/$action", J(), "POST")
     }
@@ -384,7 +384,7 @@ internal class ReviewApi(
     fun changeRun(run: Pipeline, page: Int, retry: Boolean) {
         info()
         val actual = pipelines(page).firstOrNull { it.id == run.id && it.sha == run.sha }
-        check(actual != null && actual.status == run.status) { "Статус изменился. Обновите CI" }
+        check(actual != null && actual.status == run.status) { "Status changed. Refresh CI" }
         val path = if (gh) "$project/actions/runs" else "$project/pipelines"
         val action = if (!retry) "cancel" else if (gh) "rerun" else "retry"
         api.http.call("$path/${run.id}/$action", J(), "POST")

@@ -56,7 +56,7 @@ internal class ExternalPackages(
         val dir = path.substringBeforeLast('/')
         if (!path.startsWith("/@go/go@go")) {
             return (cache.load(key(dir)) as? Map<*, *>)?.get(path) as? String
-                ?: error("Загрузите пакет заново")
+                ?: error("Reload the package")
         }
         val tag = path.substringAfter("/@go/go@").substringBefore('/')
         val rel = path.substringAfter("/@go/go@$tag/")
@@ -95,7 +95,7 @@ internal class ExternalPackages(
                     .map { it.getString("name") }
                     .filter { includeFile(it) }
                     .map { req.dir + "/" + it }
-            check(paths.isNotEmpty()) { "В пакете нет файлов Go" }
+            check(paths.isNotEmpty()) { "No files in package Go" }
             cache.save(key(req.dir), ArrayList(paths))
             return
         }
@@ -112,7 +112,7 @@ internal class ExternalPackages(
                     )
                     .also { cache.save(archiveKey, it) }
         val files = JSONObject(runGo(binary, bytes, "package", req.dir.removePrefix("/@go/")))
-        check(!files.has("error")) { "Не удалось прочитать пакет Go" }
+        check(!files.has("error")) { "Could not read package Go" }
         val sources = hashMapOf<String, String>()
         for (name in files.keys()) sources[req.dir + "/" + name] = files.getString(name)
         cache.save(key(req.dir), sources)
@@ -133,14 +133,14 @@ private fun publicGet(address: String, limit: Int): ByteArray {
                 url = next
                 return@repeat
             }
-            check(c.responseCode == 200) { "Не удалось получить пакет · HTTP ${c.responseCode}" }
+            check(c.responseCode == 200) { "Could not fetch package · HTTP ${c.responseCode}" }
             val out = java.io.ByteArrayOutputStream()
             c.inputStream.use { input ->
                 val buf = ByteArray(32768)
                 while (true) {
                     val n = input.read(buf)
                     if (n < 0) break
-                    check(out.size() + n <= limit) { "Превышен размер пакета" }
+                    check(out.size() + n <= limit) { "Package size limit exceeded" }
                     out.write(buf, 0, n)
                 }
             }
@@ -149,5 +149,5 @@ private fun publicGet(address: String, limit: Int): ByteArray {
             c.disconnect()
         }
     }
-    error("Слишком много перенаправлений")
+    error("Too many redirects")
 }

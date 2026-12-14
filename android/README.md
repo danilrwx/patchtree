@@ -17,82 +17,82 @@ Read a merge request on an E Ink tablet. Follow a changed line into its file, wr
 
 ## What it does
 
-- **One inbox per account.** On launch, patchtree opens the review inbox for the last selected account. Tap **Подключения** to switch accounts or add GitLab Self-Managed or github.com. Pick a project, paste a matching URL or enter a number inside the project.
+- **One inbox per account.** On launch, patchtree opens the review inbox for the last selected account. Tap **Accounts** to switch accounts or add GitLab Self-Managed or github.com. Pick a project, paste a matching URL or enter a number inside the project.
 - **Two sides of a change.** A deleted line opens the old path at the merge base. An added line opens the new path at HEAD. Context lines let you choose either side.
-- **Offline reading.** Open a saved review from Недавние. Its overview, diff, discussions and previously opened files live on the device.
+- **Offline reading.** Open a saved review from Recent. Its overview, diff, discussions and previously opened files live on the device.
 - **Explicit delivery.** Close the editor to keep a draft. After a push, choose a new line yourself or convert the draft into a general comment. Sending requires confirmation and a fresh HEAD check.
 
 ## The app
 
 The native Kotlin and Material 3 app targets BOOX Go 10.3, compact readers and phones. Code starts at 13 sp below 600 dp and 15 sp on wider displays. Aa controls size, theme and diff highlighting independently. Swipe a toolbar sideways to reach additional actions.
 
-Try **Демо** without credentials. Open Rename parser, choose Дифф to read the first patch. Tap Read, follow its definition and go back. Expand the discussion, start a reply and close it with ×. Return to the overview, tap Force-push and choose a new line for the draft. Demo writes only check the revision locally.
+Try **Demo** without credentials. Open Rename parser, choose Diff to read the first patch. Tap Read, follow its definition and go back. Expand the discussion, start a reply and close it with ×. Return to the overview, tap Force-push and choose a new line for the draft. Demo writes only check the revision locally.
 
 Tap a line number to comment on one line. Drag up or down along the numbers and release to comment on a range within one diff hunk. The starting column selects the old or new version. Scroll on the code itself. Tap an identifier to look up its definition. The source opens at the selected SHA. Further taps in the full file build a history. Back restores the last file and scroll position.
 
-**Проекты** shows starred repositories and up to five recent repositories from your review history. Search runs on the server after a short pause. Use **Далее** to load the next 30 results. The inbox, repository review lists, project directory and opened reviews are cached for five minutes. **Обновить** bypasses the timer. Previously loaded lists remain available if a refresh fails.
+**Projects** shows starred repositories and up to five recent repositories from your review history. Search runs on the server after a short pause. Use **Next** to load the next 30 results. The inbox, repository review lists, project directory and opened reviews are cached for five minutes. **Refresh** bypasses the timer. Previously loaded lists remain available if a refresh fails.
 
-**Дифф** shows one continuous list. Tap a file header to collapse or expand it. Generated files start collapsed. The checkbox in each header and in **Файлы** controls the same local viewed mark. With **Aa → Чтение кода → Сворачивать просмотренные** enabled (default), marking a file collapses it and clearing the mark expands it. Turn this off to keep marking and folding independent. You can reopen a viewed file without clearing its mark.
+**Diff** shows one continuous list. Tap a file header to collapse or expand it. Generated files start collapsed. The checkbox in each header and in **Files** controls the same local viewed mark. With **Aa → Reading code → Collapse viewed files** enabled (default), marking a file collapses it and clearing the mark expands it. Turn this off to keep marking and folding independent. You can reopen a viewed file without clearing its mark.
 
-Choose **Весь файл** to load unchanged lines at the current revision. Tap **Дифф** to return. **Контекст** fills an individual gap and **До конца файла** reveals the tail. The file list icon next to **Aa** opens the searchable tree full screen. The menu also folds all files and can hide equal-length replacement groups whose text matches after removing whitespace.
+Choose **Full file** to load unchanged lines at the current revision. Tap **Diff** to return. **Context** fills an individual gap and **To end of file** reveals the tail. The file list icon next to **Aa** opens the searchable tree full screen. The menu also folds all files and can hide equal-length replacement groups whose text matches after removing whitespace.
 
-For GitLab and GitHub, **Коммиты** opens a read-only diff at a selected commit. Back returns to the commit list. Select **Дифф** to resume the full review. **Ссылка** in the symbol sheet copies a link to the source line at the selected revision.
+For GitLab and GitHub, **Commits** opens a read-only diff at a selected commit. Back returns to the commit list. Select **Diff** to resume the full review. **Link** in the symbol sheet copies a link to the source line at the selected revision.
 
-With GitLab writes enabled, **В ревью** saves a comment as a GitLab draft after confirmation. **Завершить ревью** lists server drafts including those created elsewhere. Add an optional summary and choose a verdict. One confirmation publishes the displayed batch, posts the summary and sends the verdict in sequence. Check GitLab before retrying an interrupted submission. Local drafts stay on the device until sent. **Правка** inserts an editable suggestion on new-side lines.
+With GitLab writes enabled, **Add to review** saves a comment as a GitLab draft after confirmation. **Finish review** lists server drafts including those created elsewhere. Add an optional summary and choose a verdict. One confirmation publishes the displayed batch, posts the summary and sends the verdict in sequence. Check GitLab before retrying an interrupted submission. Local drafts stay on the device until sent. **Edit** inserts an editable suggestion on new-side lines.
 
-**Фильтр** in the tree hides extensions, deleted files and viewed files. Folder checkboxes apply to matching files, including descendants in collapsed subfolders. Raster images show both available revisions on demand, with an 8 MiB download limit per image and downsampling for large bitmaps.
+**Filter** in the tree hides extensions, deleted files and viewed files. Folder checkboxes apply to matching files, including descendants in collapsed subfolders. Raster images show both available revisions on demand, with an 8 MiB download limit per image and downsampling for large bitmaps.
 
-GitLab draft comments for the current revision appear alongside their lines. You can edit or delete them there and in **Завершить ревью** at the bottom of the overview. **Просмотр** renders Markdown locally. Tap **На GitLab** or **На GitHub** to send the draft to that provider for formatting. This does not publish the comment.
+GitLab draft comments for the current revision appear alongside their lines. You can edit or delete them there and in **Finish review** at the bottom of the overview. **View** renders Markdown locally. Tap **On GitLab** or **On GitHub** to send the draft to that provider for formatting. This does not publish the comment.
 
 The inbox loads added and removed line counts in one GraphQL query per page. The file list counts lines in each complete patch. Missing totals stay blank.
 
 ### Code highlighting
 
-Choose a local monospaced TTF or OTF under **Aa → Шрифт кода**. Ligatures depend on the font. **Палитры → YAML** accepts Base16 and Base24 hex entries and saves one custom palette.
+Choose a local monospaced TTF or OTF under **Aa → Code font**. Ligatures depend on the font. **Palettes → YAML** accepts Base16 and Base24 hex entries and saves one custom palette.
 
-Open **Aa → Палитры** to search and preview the 202 Base16 and Base24 palettes from patchtree. The default GitHub light and dark palettes use blue accents, green additions and red deletions. Selecting a palette enables colour mode. **Авто** follows the light, system or OLED setting. **Оформление диффа** controls the background and change markers. **Синтаксис · Tree-sitter** independently selects colour, font weight or monochrome. Choose **Моно** there to disable parsing while keeping the diff colours. Both settings persist across restarts.
+Open **Aa → Palettes** to search and preview the 202 Base16 and Base24 palettes from patchtree. The default GitHub light and dark palettes use blue accents, green additions and red deletions. Selecting a palette enables colour mode. **Auto** follows the light, system or OLED setting. **Diff appearance** controls the background and change markers. **Syntax · Tree-sitter** independently selects colour, font weight or monochrome. Choose **Mono** there to disable parsing while keeping the diff colours. Both settings persist across restarts.
 
-Choose **Aa → Табуляция** for tab stops every 2, 4 (default) or 8 columns. This changes presentation only. In **Жирность** mode, **Комментарии курсивом** toggles italic comments independently.
+Choose **Aa → Tab width** for tab stops every 2, 4 (default) or 8 columns. This changes presentation only. In **Weight** mode, **Italic comments** toggles italic comments independently.
 
 Tree-sitter runs locally on ARM64. The reader parses the old and new sides of each diff separately. It also highlights source files, suggestions and fenced Markdown code with a recognized language. Missing context in a partial diff can affect the result. Unsupported files or inputs above two million UTF-16 code units stay readable as plain text.
 
 ### File-first navigation
 
-Opening a diff starts local indexing for its active file. Choose **⋮ → Теги файла** to browse declarations. Tap an identifier to highlight it and see available destinations or comment on the line. The panel reports the current stage and package file count. A bundled ARM64 helper runs Go's parser and type checker locally. It reads source from stdin and emits positions for the active file only. It never builds or runs the reviewed code. No repository clone or full-project index is needed.
+Opening a diff starts local indexing for its active file. Choose **⋮ → File symbols** to browse declarations. Tap an identifier to highlight it and see available destinations or comment on the line. The panel reports the current stage and package file count. A bundled ARM64 helper runs Go's parser and type checker locally. It reads source from stdin and emits positions for the active file only. It never builds or runs the reviewed code. No repository clone or full-project index is needed.
 
 - For JS, TS, C and C++, a current Android System WebView runs the same packaged compilers as the extension, one job at a time. Only bundled scripts run. Selecting an unresolved identifier can load relative imports and local headers at the same revision.
 - The reader compares the source line with the diff and translates the selected character offset to a UTF-8 byte column. The cache keeps each account, project, request, SHA and path separate.
 - If a tapped local Go symbol is unresolved, the reader automatically checks up to 32 Go files from the same directory at that SHA, with a four-million-character budget for the combined input. The reader sends no code to an external indexing service.
 - For a qualified Go name, the reader checks the selected package at the same SHA. It follows imports within the current module and sibling modules whose paths match the repository layout. It reads up to 32 files or four million characters and stops early for a matching top-level declaration. Platform build tags and custom module replacements are not fully resolved. Incomplete packages can have missing or ambiguous definitions. The fallback lists declaration names as candidates. Text search works without an index.
 
-For standard packages and built-ins, patchtree fetches source files from the Go GitHub repository using the toolchain or Go version in go.mod. For other public modules, tap **Загрузить с proxy.golang.org** to request the displayed module and version. Public downloads use HTTPS without account credentials. Module archives are limited to 32 MB. The app reads source files only and does not verify go.sum. Private module proxies are unsupported.
+For standard packages and built-ins, patchtree fetches source files from the Go GitHub repository using the toolchain or Go version in go.mod. For other public modules, tap **Load from proxy.golang.org** to request the displayed module and version. Public downloads use HTTPS without account credentials. Module archives are limited to 32 MB. The app reads source files only and does not verify go.sum. Private module proxies are unsupported.
 
 Public source files, declaration locations and file indexes are shared across repositories by module path and version. References from the reviewed file stay specific to its revision. Clear the global cache and indexes in **Aa** to remove shared data.
 
-Each destination opens at its declaration and gets its own local index. Tap another name to continue, or go back to restore the previous position. Choose **Найти в файле** from the menu for text search.
+Each destination opens at its declaration and gets its own local index. Tap another name to continue, or go back to restore the previous position. Choose **Find in file** from the menu for text search.
 
-**Aa → Размер интерфейса** scales controls and text to 75%, 85% (default), 100% or 115%. The code font has a separate size setting.
+**Aa → Interface size** scales controls and text to 75%, 85% (default), 100% or 115%. The code font has a separate size setting.
 
-**Aa → Чтение кода → По страницам** turns one page per vertical swipe in the diff and source views. Choose how much of the previous page stays visible (20%, 25% by default, or 30%). ONYX readers default to page turns. Other devices default to continuous scrolling. Switch modes in the ⋮ menu.
+**Aa → Reading code → Pages** turns one page per vertical swipe in the diff and source views. Choose how much of the previous page stays visible (20%, 25% by default, or 30%). ONYX readers default to page turns. Other devices default to continuous scrolling. Switch modes in the ⋮ menu.
 
-**Aa → Не выключать экран** keeps the display awake while patchtree is visible. This is enabled by default.
-In **Aa → Горизонтальный режим**, choose **Авто**, **Обычный** or **Компактный**. Auto uses the standard layout on BOOX and tablets and the compact layout on phones. Switch directly from ⋮ in a landscape diff or source file. The choice persists on this device and leaves portrait unchanged. Compact mode removes side padding in landscape. Horizontal scrolling is available only when visible code exceeds the viewport.
+**Aa → Keep screen on** keeps the display awake while patchtree is visible. This is enabled by default.
+In **Aa → Landscape mode**, choose **Auto**, **Standard** or **Compact**. Auto uses the standard layout on BOOX and tablets and the compact layout on phones. Switch directly from ⋮ in a landscape diff or source file. The choice persists on this device and leaves portrait unchanged. Compact mode removes side padding in landscape. Horizontal scrolling is available only when visible code exceeds the viewport.
 
-On phones, the **Описание**, **Коммиты** and **Дифф** tabs slide out of view as you scroll down. Scroll up to bring them back at any position. They stay visible on BOOX and tablets with a smallest width of at least 600 dp.
+On phones, the **Description**, **Commits** and **Diff** tabs slide out of view as you scroll down. Scroll up to bring them back at any position. They stay visible on BOOX and tablets with a smallest width of at least 600 dp.
 
 Swipe from the screen edge to reveal Android navigation in the diff and source views. Use vertical swipes to turn pages in paging mode.
 
-In split mode a new or deleted file spans both columns. Discussions stay on their own side. Turn off **Выделять изменения внутри строк** to hide word changes in the diff. Suggestions keep their own word highlights.
+In split mode a new or deleted file spans both columns. Discussions stay on their own side. Turn off **Highlight changes within lines** to hide word changes in the diff. Suggestions keep their own word highlights.
 
-Use **⋮ → Сравнить рядом** or **Aa → Сравнение версий → Рядом** for synchronized columns. The left column opens definitions and comments on the base version, the right on the head version. You can combine this with either file mode.
+Use **⋮ → Compare side by side** or **Aa → Compare revisions → Side by side** for synchronized columns. The left column opens definitions and comments on the base version, the right on the head version. You can combine this with either file mode.
 
-Choose **Aa → Файлы в диффе → По одному** or **⋮ → По одному файлу** in a diff to read one file at a time. Use the header arrows to change files or tap the counter to open the file list. Choose **Показать все файлы** to return to the continuous diff. The app remembers the mode on this device.
+Choose **Aa → Files in diff → One at a time** or **⋮ → One file at a time** in a diff to read one file at a time. Use the header arrows to change files or tap the counter to open the file list. Choose **Show all files** to return to the continuous diff. The app remembers the mode on this device.
 
-Tap a section header to fold it. The overflow menu folds or expands all sections and switches between line wrapping and horizontal scrolling. The Файлы button opens the file picker from the diff. The inbox shows the account that opened each review.
+Tap a section header to fold it. The overflow menu folds or expands all sections and switches between line wrapping and horizontal scrolling. The Files button opens the file picker from the diff. The inbox shows the account that opened each review.
 
-The reader shares active indexing jobs between screens and reuses the four most recent file indexes in memory. Saved indexes include partial package results and their warnings. Reopening the same file at the same SHA in the same review can restore these results after a restart. Choose **Обновить индекс** in the tags panel to retry missing files.
+The reader shares active indexing jobs between screens and reuses the four most recent file indexes in memory. Saved indexes include partial package results and their warnings. Reopening the same file at the same SHA in the same review can restore these results after a restart. Choose **Rebuild index** in the tags panel to retry missing files.
 
-The review cache holds up to 256 MiB across accounts. Name indexes have a separate 16 MiB budget. Clearing either leaves progress and drafts intact. Signing out deletes the connection key and token. To remove local work too, use Удалить данные before signing out. Code and drafts use app-private storage with Android backup disabled. Only credentials receive additional Keystore encryption.
+The review cache holds up to 256 MiB across accounts. Name indexes have a separate 16 MiB budget. Clearing either leaves progress and drafts intact. Signing out deletes the connection key and token. To remove local work too, use Delete data before signing out. Code and drafts use app-private storage with Android backup disabled. Only credentials receive additional Keystore encryption.
 
 ## Quick start
 
@@ -113,21 +113,21 @@ The first build downloads pinned Tree-sitter sources listed in `../shared/gramma
 ## GitLab OAuth
 
 Register a public GitLab OAuth application with redirect URI `dev.inkpatch://oauth/gitlab`.
-Enable `read_api` for reading and `api` for review actions. In **Подключения**
-choose GitLab, enter the HTTPS origin, select **Войти через GitLab** and
+Enable `read_api` for reading and `api` for review actions. In **Accounts**
+choose GitLab, enter the HTTPS origin, select **Sign in with GitLab** and
 paste the Application ID. Leave Patchtree running while authorizing in the
 browser. Patchtree uses PKCE and stores rotating credentials with Android Keystore.
 The PAT option remains available.
 
 ## Access
 
-**Ревью** lists requests assigned to you. **Мои** lists your open requests, including drafts. Each tab has its own cache. Open a request and choose **Ревьюеры** to search project members and add or remove a reviewer. GitHub filters collaborators on the current page.
+**Review** lists requests assigned to you. **Mine** lists your open requests, including drafts. Each tab has its own cache. Open a request and choose **Reviewers** to search project members and add or remove a reviewer. GitHub filters collaborators on the current page.
 
 **CI** shows GitLab MR pipelines or GitHub Actions runs for the current head. Select a run to inspect jobs and open logs in a browser. GitLab supports new MR pipelines, retrying failed or canceled jobs, and individual job actions. GitHub supports reruns and same-repository workflow dispatch without custom inputs. Both providers support canceling active runs. Actions require confirmation. For GitHub Actions grant Actions read or write as needed.
 
-For GitHub, choose **Войти через GitHub** and enter the displayed code at [github.com/login/device](https://github.com/login/device) on any device. The OAuth app requests `repo`, which includes write access to public and private repositories. The write checkbox limits actions in Patchtree only. Use a fine-grained PAT for narrower permissions. Local builds enable device login when you set `PATCHTREE_GITHUB_CLIENT_ID` to a public OAuth client ID with device flow enabled. Android CI and release builds use the same repository variable as the extension.
+For GitHub, choose **Sign in with GitHub** and enter the displayed code at [github.com/login/device](https://github.com/login/device) on any device. The OAuth app requests `repo`, which includes write access to public and private repositories. The write checkbox limits actions in Patchtree only. Use a fine-grained PAT for narrower permissions. Local builds enable device login when you set `PATCHTREE_GITHUB_CLIENT_ID` to a public OAuth client ID with device flow enabled. Android CI and release builds use the same repository variable as the extension.
 
-Start with read access. Enable “Разрешить запись ревью, управление ревьюерами и CI” when connecting only if the token grants the corresponding write permission. The checkbox records your choice. Provider checks still apply and a restricted token can receive a denial.
+Start with read access. Enable “Enable review writes, reviewer management and CI” when connecting only if the token grants the corresponding write permission. The checkbox records your choice. Provider checks still apply and a restricted token can receive a denial.
 
 | Provider | Read | Send |
 | --- | --- | --- |

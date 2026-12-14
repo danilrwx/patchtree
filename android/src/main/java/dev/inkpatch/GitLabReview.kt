@@ -23,9 +23,9 @@ internal data class ServerDraft(
 )
 
 internal enum class NoteOperation(val label: String) {
-    Edit("Изменить комментарий"),
-    Delete("Удалить комментарий"),
-    Apply("Применить правку"),
+    Edit("Edit comment"),
+    Delete("Delete comment"),
+    Apply("Apply change"),
 }
 
 internal fun Reader.gitlabWriter() =
@@ -35,14 +35,14 @@ private fun Reader.submitChange(onSuccess: () -> Unit = {}, work: () -> Unit) {
     if (busy) return
     val lock = key + "pending"
     if (prefs.getBoolean(lock, false)) {
-        message = "Сначала проверьте предыдущую отправку"
+        message = "Check the previous submission first"
         return
     }
     prefs.edit().putBoolean(lock, true).commit()
     task(work) {
         onSuccess()
         prefs.edit().remove(lock).apply()
-        while (screen != "Обзор" && stack.isNotEmpty()) screen = stack.removeAt(stack.lastIndex)
+        while (screen != "Overview" && stack.isNotEmpty()) screen = stack.removeAt(stack.lastIndex)
         busy = false
         read(entry, true)
     }
@@ -76,17 +76,17 @@ internal fun Reader.FinishReview(close: () -> Unit) {
         } catch (ex: CancellationException) {
             throw ex
         } catch (ex: Exception) {
-            error = "Не удалось проверить ревью в GitLab"
+            error = "Could not verify review on GitLab"
         } finally {
             loading = false
         }
     }
     val choices = buildList {
-        if ("Comment" in r.actions) add("Comment" to "Комментарий")
-        if (approved == true) add("Unapprove" to "Отозвать одобрение")
-        else if ("Approve" in r.actions) add("Approve" to "Одобрить")
+        if ("Comment" in r.actions) add("Comment" to "Comment")
+        if (approved == true) add("Unapprove" to "Revoke approval")
+        else if ("Approve" in r.actions) add("Approve" to "Approve")
         if ("Request changes" in r.actions || gitlab != null)
-            add("Request changes" to "Запросить изменения")
+            add("Request changes" to "Request changes")
     }
     val stale = rows.any { it.head.isNotBlank() && it.head != r.head }
     val allowed =
@@ -100,21 +100,21 @@ internal fun Reader.FinishReview(close: () -> Unit) {
                 gitlab != null && choice == "Request changes")
     AlertDialog(
         onDismissRequest = close,
-        title = { Text("Завершить ревью") },
+        title = { Text("Finish review") },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 Text(
                     e.key + " · " + r.head.take(8) + " · CI " + r.ci,
                     style = MaterialTheme.typography.labelSmall,
                 )
-                if (loading) Text("Загружаем черновики…")
+                if (loading) Text("Loading drafts…")
                 if (error.isNotBlank()) {
                     Text(error)
-                    Btn("Повторить") { attempt++ }
+                    Btn("Retry") { attempt++ }
                 }
-                if (stale) Text("Есть черновики от предыдущей версии. Проверьте их в GitLab.")
+                if (stale) Text("Some drafts belong to an earlier revision. Check them on GitLab.")
                 if (rows.isNotEmpty()) {
-                    Section("К публикации в GitLab · " + rows.size)
+                    Section("To publish on GitLab · " + rows.size)
                     rows.forEach { row ->
                         key(row.id) {
                             DraftCard(row) { replacement ->
@@ -127,7 +127,7 @@ internal fun Reader.FinishReview(close: () -> Unit) {
                 }
                 if (drafts.isNotEmpty())
                     Text(
-                        "Останутся на устройстве · " + drafts.size,
+                        "Will remain on this device · " + drafts.size,
                         style = MaterialTheme.typography.labelMedium,
                     )
                 OutlinedTextField(
@@ -137,7 +137,7 @@ internal fun Reader.FinishReview(close: () -> Unit) {
                         reviewSummary = it
                     },
                     Modifier.fillMaxWidth(),
-                    label = { Text("Итоговый комментарий") },
+                    label = { Text("Review summary") },
                     minLines = 2,
                     maxLines = 5,
                 )
@@ -171,13 +171,13 @@ internal fun Reader.FinishReview(close: () -> Unit) {
                                 gitlab.finishReview(e, r, confirmed, summary, action)
                             else adapter.send(e, r, Draft(r.head, body = summary), action)
                         }
-                    } else message = "Сначала проверьте предыдущую отправку"
+                    } else message = "Check the previous submission first"
                 },
             ) {
-                Text(if (rows.isEmpty()) "Отправить" else "Опубликовать ревью")
+                Text(if (rows.isEmpty()) "Send" else "Submit review")
             }
         },
-        dismissButton = { Btn("Отмена", close) },
+        dismissButton = { Btn("Cancel", close) },
     )
 }
 
@@ -193,16 +193,16 @@ internal fun Reader.NoteActions(info: NoteInfo, original: String) {
         var change by remember { mutableStateOf<Suggestion?>(null) }
         if (info.login == id.substringAfterLast(' '))
             Row {
-                Btn("Изменить") {
+                Btn("Edit") {
                     body = original
                     op = NoteOperation.Edit
                 }
-                Btn("Удалить") { op = NoteOperation.Delete }
+                Btn("Delete") { op = NoteOperation.Delete }
             }
         info.suggestions
             .filter { it.id != null && it.applicable == true && !it.applied }
             .forEachIndexed { index, item ->
-                Btn("Применить правку ${index+1}") {
+                Btn("Apply change ${index+1}") {
                     change = item
                     op = NoteOperation.Apply
                 }
@@ -216,7 +216,7 @@ internal fun Reader.NoteActions(info: NoteInfo, original: String) {
                         NoteOperation.Edit -> OutlinedTextField(body, { body = it })
                         NoteOperation.Delete -> Text(original)
                         NoteOperation.Apply ->
-                            Text("Изменить исходную ветку MR?\n" + change?.after.orEmpty())
+                            Text("Change source branch MR?\n" + change?.after.orEmpty())
                     }
                 },
                 confirmButton = {
@@ -227,10 +227,10 @@ internal fun Reader.NoteActions(info: NoteInfo, original: String) {
                             submitChange { api.noteAction(e, r, info, action, body, change?.id) }
                         },
                     ) {
-                        Text("Подтвердить")
+                        Text("Confirm")
                     }
                 },
-                dismissButton = { Btn("Отмена") { op = null } },
+                dismissButton = { Btn("Cancel") { op = null } },
             )
         }
     }
@@ -254,24 +254,22 @@ internal fun Reader.DraftCard(row: ServerDraft, changed: (ServerDraft?) -> Unit)
     val jobScope = rememberCoroutineScope()
     Column(Modifier.fillMaxWidth().padding(8.dp)) {
         Text(
-            "Черновик GitLab" + (row.anchorFor(r)?.let { " · " + it.label() } ?: ""),
+            "GitLab draft" + (row.anchorFor(r)?.let { " · " + it.label() } ?: ""),
             style = MaterialTheme.typography.labelMedium,
         )
         Markdown(row.body, context = suggestionContext(row.anchorFor(r)))
         Row {
-            Btn("Изменить") {
+            Btn("Edit") {
                 text = row.body
                 deleting = false
             }
-            Btn("Удалить") { deleting = true }
+            Btn("Delete") { deleting = true }
         }
     }
     deleting?.let { remove ->
         AlertDialog(
             onDismissRequest = { if (!saving) deleting = null },
-            title = {
-                Text(if (remove) "Удалить черновик из GitLab?" else "Изменить черновик GitLab")
-            },
+            title = { Text(if (remove) "Delete draft from GitLab?" else "Edit GitLab draft") },
             text = {
                 Column {
                     if (remove) Text(row.body, maxLines = 6)
@@ -295,18 +293,18 @@ internal fun Reader.DraftCard(row: ServerDraft, changed: (ServerDraft?) -> Unit)
                             } catch (ex: CancellationException) {
                                 throw ex
                             } catch (ex: Exception) {
-                                error = ex.message ?: "Проверьте черновик в GitLab"
+                                error = ex.message ?: "Check the draft on GitLab"
                             } finally {
                                 saving = false
                             }
                         }
                     },
                 ) {
-                    Text(if (remove) "Удалить" else "Сохранить")
+                    Text(if (remove) "Delete" else "Save")
                 }
             },
             dismissButton = {
-                TextButton(enabled = !saving, onClick = { deleting = null }) { Text("Отмена") }
+                TextButton(enabled = !saving, onClick = { deleting = null }) { Text("Cancel") }
             },
         )
     }

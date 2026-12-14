@@ -44,6 +44,6 @@ class SuggestionsTest {
         assertEquals("checks", gitHub.name)
         assertTrue(markdown("hello @ada").spanStyles.isNotEmpty())
         assertTrue(markdown("a@example.com").spanStyles.isEmpty())
-        assertEquals("Предложение изменения", summary("user · ~~~suggestion:-0+0\nnew\n~~~").text)
+        assertEquals("Suggestion", summary("user · ~~~suggestion:-0+0\nnew\n~~~").text)
     }
 }

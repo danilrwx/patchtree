@@ -68,7 +68,7 @@ internal fun Api.resolveGithub(t: Discussion, done: Boolean) {
         data.optJSONObject("data")?.optJSONObject(op)?.optJSONObject("thread")?.opt("isResolved") ==
             done
     ) {
-        "GitHub не изменил статус обсуждения"
+        "GitHub did not update the discussion status"
     }
 }
 
@@ -119,7 +119,7 @@ internal fun replacement(content: String, anchor: Anchor, change: Suggestion): S
 internal fun Api.commitSuggestion(e: Entry, r: Review, t: Discussion, change: Suggestion) {
     val anchor = requireNotNull(t.anchor)
     val pull = J(http.call(request(e), null, "GET")).getJSONObject("head")
-    check(pull.str("sha") == r.head) { "HEAD изменился" }
+    check(pull.str("sha") == r.head) { "HEAD changed" }
     val repo = pull.getJSONObject("repo").getString("full_name")
     val branch = pull.getString("ref")
     val url = project(repo) + "/contents/" + anchor.path.split('/').joinToString("/") { enc(it) }
@@ -130,14 +130,14 @@ internal fun Api.commitSuggestion(e: Entry, r: Review, t: Discussion, change: Su
             .decode(file.getString("content"))
             .decodeToString(throwOnInvalidSequence = true)
     val edited = replacement(raw, anchor, change)
-    check(edited != raw) { "Правка уже применена" }
+    check(edited != raw) { "Change already applied" }
     val payload =
         J().put("message", "Apply suggestion to " + anchor.path)
             .put("branch", branch)
             .put("sha", file.getString("sha"))
             .put("content", Base64.getEncoder().encodeToString(edited.toByteArray()))
     check(J(http.call(request(e), null, "GET")).getJSONObject("head").str("sha") == r.head) {
-        "HEAD изменился"
+        "HEAD changed"
     }
     http.call(url, payload, "PUT")
 }

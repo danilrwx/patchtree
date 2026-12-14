@@ -37,7 +37,7 @@ internal fun Review.fileTree(
 internal val Patch.extension
     get() =
         path.substringAfterLast('/').substringAfterLast('.', "").lowercase().let {
-            if (it.isBlank()) "Без расширения" else ".$it"
+            if (it.isBlank()) "No extension" else ".$it"
         }
 
 internal data class TreeFilter(

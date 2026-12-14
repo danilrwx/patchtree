@@ -58,12 +58,12 @@ class GithubLoginTest {
                     login("""{"error":"access_denied"}""")
                 }
                 .message!!
-                .contains("отклонён")
+                .contains("denied")
         )
         assertTrue(
             assertThrows(IllegalStateException::class.java) { login(lifetime = 4) }
                 .message!!
-                .contains("истёк")
+                .contains("expired")
         )
         assertThrows(CancellationException::class.java) { login(cancel = true) }
     }
