@@ -150,7 +150,9 @@ test("public GitHub commits use raw diffs and a failed load keeps the displayed 
   const selected = menu.locator("summary");
   await selected.click();
   await menu.getByText("Available commit", { exact: true }).click();
-  await expect(page.locator("section.pt-file")).toHaveAttribute("data-path", "commit.go");
+  const files = page.locator("section.pt-file");
+  await expect(files).toHaveCount(1);
+  await expect(files).toHaveAttribute("data-path", "commit.go");
   await expect(selected).toContainText(good.slice(0, 8));
   await selected.click();
   await menu.getByText("Unavailable commit", { exact: true }).click();

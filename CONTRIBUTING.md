@@ -106,8 +106,15 @@ from the repository, so artifact contents are fully traceable:
 - Themes — tinted-theming schemes at a pinned commit
   (`scripts/fetch-themes.sh`).
 
-To release: `git tag v1.3.0 && git push --tags`. CI generates the
-release notes from conventional commits (`scripts/changelog.sh`).
+Run `scripts/release.sh X.Y.Z` to open a PR for the extension version and
+changelog. After the PR merges, create a signed `vX.Y.Z` tag at the merge
+commit and push that tag. The workflow publishes the ZIPs after lint and
+build checks pass. GitHub and Firefox release notes use the previous
+extension tag, not an Android tag.
+
+To release the APK, follow the [Android release steps](android/README.md#releases).
+Android releases use `android-vX.Y.Z` tags and do not change the latest
+extension release.
 
 ## Everyday commands
 

@@ -62,6 +62,7 @@ check:
 	node -e "JSON.parse(require('fs').readFileSync('manifest.json'))"
 
 test: check lint typecheck
+	bash test/release.sh
 	node test/run.mjs
 	node test/providers.mjs
 	node test/file-index.mjs

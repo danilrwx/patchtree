@@ -2,23 +2,38 @@ name: Android release
 on:
   workflow_dispatch:
     inputs:
-      version_name:
-        description: versionName, e.g. 0.1.0
-        required: true
-      version_code:
-        description: Positive versionCode, greater than the previous release
-        required: true
+      notes:
+        description: Release notes in Markdown. Required for the first Android release.
+        required: false
+        type: string
 permissions:
-  contents: write
+  contents: read
+concurrency:
+  group: android-release
+  cancel-in-progress: false
 jobs:
   android:
+    if: github.ref == 'refs/heads/main'
+    permissions:
+      contents: write
     runs-on: ubuntu-latest
     env:
       PATCHTREE_GITHUB_CLIENT_ID: ${{ vars.PATCHTREE_GITHUB_CLIENT_ID }}
-      PATCHTREE_ANDROID_VERSION_NAME: ${{ inputs.version_name }}
-      PATCHTREE_ANDROID_VERSION_CODE: ${{ inputs.version_code }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Check the Android version
+        id: version
+        env:
+          NOTES: ${{ inputs.notes }}
+        run: |
+          metadata=$(bash scripts/check-android-release.sh)
+          if grep -qx 'previous=' <<< "$metadata" && [[ -z "${NOTES//[[:space:]]/}" ]]; then
+            echo 'Supply notes for the first Android release.' >&2
+            exit 1
+          fi
+          printf '%s\n' "$metadata" >> "$GITHUB_OUTPUT"
       - uses: actions/setup-go@v5
         with:
           go-version-file: tools/code-index/go.mod
@@ -46,10 +61,8 @@ jobs:
       - run: sdkmanager --install "platforms;android-35" "build-tools;35.0.0" "ndk;27.2.12479018"
       - uses: gradle/actions/setup-gradle@v4
       - name: Test and assemble
-        run: |
-          [[ "$PATCHTREE_ANDROID_VERSION_NAME" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
-          [[ "$PATCHTREE_ANDROID_VERSION_CODE" =~ ^[1-9][0-9]*$ ]]
-          cd android && ./gradlew testDebugUnitTest assembleRelease
+        working-directory: android
+        run: ./gradlew testDebugUnitTest assembleRelease
       - name: Sign and verify the APK
         env:
           STORE: ${{ secrets.PATCHTREE_ANDROID_KEYSTORE_BASE64 }}
@@ -72,6 +85,16 @@ jobs:
       - name: Publish the signed APK and checksum
         env:
           GH_TOKEN: ${{ github.token }}
+          VERSION_NAME: ${{ steps.version.outputs.name }}
+          TAG: ${{ steps.version.outputs.tag }}
+          PREVIOUS: ${{ steps.version.outputs.previous }}
+          NOTES: ${{ inputs.notes }}
         run: |
-          gh release create "android-v$PATCHTREE_ANDROID_VERSION_NAME" dist/patchtree.apk dist/sha256sums.txt \
-            --target "$GITHUB_SHA" --latest=false --title "patchtree Android $PATCHTREE_ANDROID_VERSION_NAME" --generate-notes
+          if [[ -n "${NOTES//[[:space:]]/}" ]]; then
+            printf '%s\n' "$NOTES" > "$RUNNER_TEMP/android-notes.md"
+            args=(--notes-file "$RUNNER_TEMP/android-notes.md")
+          else
+            args=(--generate-notes --notes-start-tag "$PREVIOUS")
+          fi
+          gh release create "$TAG" dist/patchtree.apk dist/sha256sums.txt \
+            --target "$GITHUB_SHA" --latest=false --title "patchtree Android $VERSION_NAME" "${args[@]}"

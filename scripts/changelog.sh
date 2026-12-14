@@ -16,7 +16,7 @@
 # Render a grouped Markdown changelog from conventional commits.
 #
 # Usage:
-#   scripts/changelog.sh                 # previous tag .. HEAD (or full history)
+#   scripts/changelog.sh                 # previous extension tag .. HEAD (or full history)
 #   scripts/changelog.sh v1.2.0          # the range that tag closes (prevTag..v1.2.0)
 #   scripts/changelog.sh v1.0.0..v1.1.0  # an explicit range
 set -euo pipefail
@@ -24,12 +24,12 @@ cd "$(dirname "$0")/.."
 
 arg="${1:-}"
 if [ -z "$arg" ]; then
-  last=$(git describe --tags --abbrev=0 2>/dev/null || true)
+  last=$(bash scripts/release-base.sh extension)
   range="${last:+$last..}HEAD"
 elif [[ "$arg" == *..* ]]; then
   range="$arg"
 else
-  prev=$(git describe --tags --abbrev=0 "$arg^" 2>/dev/null || true)
+  prev=$(bash scripts/release-base.sh extension "$arg^")
   range="${prev:+$prev..}$arg"
 fi
 
