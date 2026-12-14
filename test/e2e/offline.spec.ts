@@ -143,3 +143,49 @@ test("filter threads, toggle reactions, open GitHub Actions logs", async ({ page
   await page.getByRole("button", { name: "Log", exact: true }).click();
   await expect(page.locator(".jobLog")).toHaveText("failed");
 });
+
+test("approve and revoke from the overview without publishing the draft", async ({ context, page }) => {
+  await mockGithubStateful(context);
+  const mine = { id: 9, login: "me" };
+  let approved = false;
+  const methods: string[] = [];
+  await context.route("https://api.github.com/user", r => r.fulfill({ json: mine }));
+  await context.route("https://api.github.com/**/reviews**", async route => {
+    const req = route.request();
+    if (req.method() === "GET") return route.fulfill({ json: [
+      { user: { id: 8, login: "pat" }, id: 54, state: "APPROVED" },
+      { user: mine, id: 77, state: approved ? "APPROVED" : "DISMISSED" },
+    ] });
+    methods.push(req.method());
+    if (req.method() === "POST") {
+      expect(req.postDataJSON().event).toBe("APPROVE");
+      approved = true;
+    } else {
+      expect(req.url()).toContain("/reviews/77/dismissals");
+      approved = false;
+    }
+    await route.fulfill({ json: {} });
+  });
+  await seedToken(context, page, DIFF_URL, "github.com");
+  const inbox = await context.serviceWorkers()[0].evaluate(async ref => {
+    await chrome.storage.local.set({ "recentRequests:github.com": [ref] });
+    return chrome.runtime.getURL("inbox.html");
+  }, { host: "github.com", repo: OWNER + "/" + REPO, number: NUM, url: DIFF_URL.replace(".diff", ""), title: "test" });
+  await page.goto(inbox);
+  await page.getByText("Recent", { exact: true }).click();
+  await page.locator("button.request").first().click();
+  const row = page.locator(".approvalRow");
+  await expect(row).toContainText("@pat");
+  await page.getByLabel("New comment").fill("keep this draft");
+  page.once("dialog", dialog => dialog.dismiss());
+  await row.getByText("Approve", { exact: true }).click();
+  expect(methods).toEqual([]);
+  page.on("dialog", dialog => dialog.accept());
+  await row.getByText("Approve", { exact: true }).click();
+  await expect(row).toContainText("Approved by you");
+  await row.getByText("Revoke approval").click();
+  await expect(row).not.toContainText("Approved by you");
+  await expect(row).toContainText("@pat");
+  await expect(page.getByLabel("New comment")).toHaveValue("keep this draft");
+  expect(methods).toEqual(["POST", "PUT"]);
+});

@@ -12,6 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+import { latestVotes } from "../approvals";
 import type { Provider, Note, Refs, SuggestionApply } from "../types";
 import { tokenFor, throwIfBad, cachedFetch, imageDataUrl, blobLinks } from "./shared";
 
@@ -332,12 +333,12 @@ export function github(owner: string, repo: string, num: string, commit = false)
     review: async ({ body, action }) => {
       if (action === "unapprove") {
         const mine = await myReviews();
-        const approved = mine.filter((r) => r.state === "APPROVED").pop();
-        if (approved)
-          await api(`${base}/pulls/${num}/reviews/${approved.id}/dismissals`, {
-            method: "PUT",
-            body: JSON.stringify({ message: body || "dismissed" }),
-          });
+        const approved = latestVotes(mine).find(r => r.state === "APPROVED");
+        if (!approved) throw new Error("No active approval to revoke.");
+        await api(`${base}/pulls/${num}/reviews/${approved.id}/dismissals`, {
+          method: "PUT",
+          body: JSON.stringify({ message: body || "dismissed" }),
+        });
         return;
       }
       const event =

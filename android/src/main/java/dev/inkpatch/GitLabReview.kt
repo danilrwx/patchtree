@@ -57,33 +57,34 @@ internal fun Reader.FinishReview(close: () -> Unit) {
     val lock = key + "pending"
     var attempt by remember { mutableIntStateOf(0) }
     var rows by remember { mutableStateOf(emptyList<ServerDraft>()) }
-    var approved by remember { mutableStateOf<Boolean?>(null) }
-    var loading by remember { mutableStateOf(gitlab != null) }
+    var approval by remember { mutableStateOf<Approvals?>(null) }
+    var loading by remember { mutableStateOf(adapter is Api) }
     var error by remember { mutableStateOf("") }
     var body by remember { mutableStateOf(reviewSummary) }
     var choice by remember {
         mutableStateOf(if ("Comment" in r.actions) "Comment" else r.actions.first())
     }
     LaunchedEffect(attempt) {
-        if (gitlab == null) return@LaunchedEffect
+        if (adapter !is Api) return@LaunchedEffect
         loading = true
         error = ""
         try {
-            rows = withContext(Dispatchers.IO) { gitlab.serverDrafts(e) }
-            remoteDrafts = rows
-            approved =
-                withContext(Dispatchers.IO) { gitlab.approvedBy(e, id.substringAfterLast(' ')) }
+            if (gitlab != null) {
+                rows = withContext(Dispatchers.IO) { gitlab.serverDrafts(e) }
+                remoteDrafts = rows
+            }
+            approval = withContext(Dispatchers.IO) { adapter.approvals(e) }
         } catch (ex: CancellationException) {
             throw ex
         } catch (ex: Exception) {
-            error = "Could not verify review on GitLab"
+            error = "Could not verify review"
         } finally {
             loading = false
         }
     }
     val choices = buildList {
         if ("Comment" in r.actions) add("Comment" to "Comment")
-        if (approved == true) add("Unapprove" to "Revoke approval")
+        if (approval?.mine == true) add("Unapprove" to "Revoke approval")
         else if ("Approve" in r.actions) add("Approve" to "Approve")
         if ("Request changes" in r.actions || gitlab != null)
             add("Request changes" to "Request changes")
@@ -169,6 +170,8 @@ internal fun Reader.FinishReview(close: () -> Unit) {
                         submitChange(onSuccess = { reviewSummary = "" }) {
                             if (gitlab != null)
                                 gitlab.finishReview(e, r, confirmed, summary, action)
+                            else if (adapter is Api && action in listOf("Approve", "Unapprove"))
+                                adapter.changeApproval(e, r, checkNotNull(approval), summary)
                             else adapter.send(e, r, Draft(r.head, body = summary), action)
                         }
                     } else message = "Check the previous submission first"

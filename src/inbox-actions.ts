@@ -12,6 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+import { approvalActions } from "./approvals";
 export interface Run {
   id: number;
   sha: string;
@@ -237,5 +238,5 @@ export function reviewActions(
     if (actual !== add) throw new Error("Change not confirmed. Check the request on the server.");
     return saved;
   }
-  return { members, assign, pipelines, jobs, start, change, milestones, setMilestone, labels, update };
+  return { approvals: approvalActions(gh, mr, head, get, send, current), members, assign, pipelines, jobs, start, change, milestones, setMilestone, labels, update };
 }

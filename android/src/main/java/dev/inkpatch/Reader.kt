@@ -230,6 +230,7 @@ class Reader(val db: Store, val scope: CoroutineScope) {
 
     internal var mine by mutableStateOf(false)
 
+    internal var reviewGeneration by mutableIntStateOf(0)
     internal var offlineReview by mutableStateOf(false)
 
     var reviewAction by mutableStateOf("Comment")

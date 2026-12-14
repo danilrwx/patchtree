@@ -12,6 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+import { ApprovalRow } from "./ApprovalRow";
 import { Pipelines } from "./inbox-pipelines";
 import { Reviewers, MilestoneEditor, Attributes } from "./inbox-controls";
 import { toggleTask } from "./checklist";
@@ -313,6 +314,7 @@ export function Overview(props: { item: Detail; stats?: Stats }) {
               <code>{item.source_branch ?? item.head?.ref}</code> →{" "}
               <code>{item.target_branch ?? item.base?.ref}</code>
             </div>
+            <ApprovalRow item={item} changed={() => frame?.contentDocument?.dispatchEvent(new Event("pt-refresh-approval"))} />
             <div class="actions">
               <Show when={files}>
                 <span>

@@ -834,6 +834,9 @@ export function initReview(P: Provider, view: PtView) {
 
     if (view.finish) {
       document.addEventListener("pt-refresh-threads", refreshThreads);
+      document.addEventListener("pt-refresh-approval", () => {
+        if (me) void P.approvedByMe(me.id).then(setApproved).catch(() => status("Could not verify approval.", true));
+      });
       document.addEventListener("pt-jump-thread", (event) => {
         const thread = realThreads.find(t => t.id === (event as CustomEvent).detail);
         if (!thread?.pos) return status("Line unavailable in current diff", true);

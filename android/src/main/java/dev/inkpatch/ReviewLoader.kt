@@ -35,6 +35,7 @@ internal fun Reader.read(e: Entry, refresh: Boolean = false, offline: Boolean = 
     }) { (snapshot, layout, progress) ->
         val (stats, previously) = progress
         val (r, old, local) = snapshot
+        reviewGeneration++
         offlineReview = local
         if (!refresh) {
             filter = TreeFilter()

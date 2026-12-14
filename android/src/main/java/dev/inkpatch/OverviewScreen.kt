@@ -90,6 +90,7 @@ internal fun Reader.Overview() {
     var locked by remember { mutableStateOf(prefs.getBoolean(key + "pending", false)) }
     Column(Modifier.verticalScroll(overviewPosition)) {
         OverviewHeading(r)
+        ApprovalRow(r, locked)
         if (r.partial) Text("Diff may be incomplete")
         if (locked) {
             Cell(

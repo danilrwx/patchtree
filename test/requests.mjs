@@ -249,3 +249,44 @@ for(const gh of [false,true]){
   await assert.rejects(api.update("labels","test",false));
   assert.equal(edits.length,3);
 }
+
+for (const gh of [true, false]) {
+  const root = gh ? "/repos/org/repo" : project;
+  const path = root + (gh ? "/pulls/" : "/merge_requests/") + 42;
+  const row = gh ? { state: "open", head: { sha: "abc" }, user: { login: "author" } } : { ...head, sha: "abc" };
+  let live = row;
+  let approved = false;
+  const me = { login: "me", username: "me", id: 7 };
+  const other = { login: "other", username: "other", id: 8 };
+  const writes = [];
+  const api = reviewActions(gh, root, 42, row, async url => {
+    if (url === "/user") return me;
+    if (url === path) return live;
+    if (url === path + "/approvals") return {
+      approved_by: (approved ? [other, me] : [other]).map(user => ({ user })),
+      user_can_approve: !approved, approvals_left: approved ? 0 : 1,
+    };
+    if (url.startsWith(path + "/reviews?")) return [
+      { id: 1, user: me, state: "APPROVED" },
+      { id: 2, user: other, state: "APPROVED" },
+      { id: 3, user: me, state: approved ? "APPROVED" : "CHANGES_REQUESTED" },
+      { id: 4, user: me, state: "COMMENTED" },
+    ];
+    throw Error(url);
+  }, async (url, method, data) => {
+    writes.push(url);
+    if (!approved) assert.equal(gh ? data.commit_id : data.sha, "abc");
+    assert.equal(method, approved && gh ? "PUT" : "POST");
+    approved = !approved;
+  }).approvals;
+  const initial = await api.load();
+  assert.deepEqual(initial.names, ["other"]);
+  const mine = await api.change(initial);
+  assert.equal(mine.mine, true);
+  await assert.rejects(api.change(initial), /changed/);
+  const revoked = await api.change(mine);
+  assert.deepEqual(revoked.names, ["other"]);
+  live = { ...row, head: { sha: "new" }, sha: "new" };
+  await assert.rejects(api.change(revoked), /Revision changed/);
+  assert.deepEqual(writes, [path + (gh ? "/reviews" : "/approve"), path + (gh ? "/reviews/3/dismissals" : "/unapprove")]);
+}

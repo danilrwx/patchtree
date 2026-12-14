@@ -33,13 +33,6 @@ internal fun Api.changeDraft(e: Entry, r: Review, row: ServerDraft, body: String
     return body?.let { row.copy(body = it) }
 }
 
-internal fun Api.approvedBy(e: Entry, login: String): Boolean {
-    require(!gh)
-    return obj(request(e) + "/approvals").optJSONArray("approved_by")?.objects().orEmpty().any {
-        it.optJSONObject("user")?.str("username") == login
-    }
-}
-
 internal fun Api.finishReview(
     e: Entry,
     r: Review,
