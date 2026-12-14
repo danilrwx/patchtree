@@ -42,7 +42,7 @@ test("gear settings apply to the rendered CSS variables", async ({ context, page
   // tab width is a nested select → open it, then pick 8 → --pt-tab
   await ensureOpen();
   await row("Tab width").locator("summary").click();
-  await gear.locator(".pt-dd-item", { hasText: /^8$/ }).click();
+  await page.locator("body > .pt-dd-menu .pt-dd-item", { hasText: /^8$/ }).click();
   await expect(html).toHaveAttribute("style", /--pt-tab:\s*8\b/);
 
   // code / UI font sizes → --pt-size / --pt-ui-size
@@ -94,7 +94,7 @@ test("picking a theme applies its color variables", async ({ context, page }) =>
   const themeSel = gear.locator(".pt-set-row", { hasText: "Theme" }).locator("summary").first();
   await themeSel.click();
   // pick the first non-active theme option
-  await gear.locator(".pt-dd-item:not(.pt-active)").first().click();
+  await page.locator("body > .pt-dd-menu .pt-dd-item:not(.pt-active)").first().click();
 
   // a theme adds color vars, so the inline style grows / changes
   await expect(html).not.toHaveAttribute("style", before);
@@ -113,7 +113,7 @@ test("choosing a custom UI font reveals an input and applies it", async ({ conte
 
   const fontRow = gear.locator(".pt-set-row", { hasText: "UI font" });
   await fontRow.locator(".pt-select > summary").click();
-  await fontRow.locator(".pt-dd-item", { hasText: "Custom" }).click();
+  await page.locator("body > .pt-dd-menu .pt-dd-item", { hasText: "Custom" }).click();
 
   const input = fontRow.locator(".pt-font-ctl input");
   await expect(input).toBeVisible();

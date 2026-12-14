@@ -669,3 +669,26 @@ export function wordDiff(a: string, b: string): WordDiff | null {
   };
   return { a: ranges(A, keepA, "word-del"), b: ranges(B, keepB, "word-add") };
 }
+
+export function discussionLines(file: DiffFile, left: boolean, end: number, start = end, extra = 0) {
+  for (const hunk of file.hunks) {
+    let old = hunk.oldStart, next = hunk.newStart;
+    if ((left ? old : next) > end) continue;
+    const rows = [];
+    let target = 0;
+    for (const line of hunk.lines) {
+      if (line.t === "\\") continue;
+      const before = line.t === "+" ? null : old++;
+      const after = line.t === "-" ? null : next++;
+      const n = left ? before : after;
+      rows.push({ before, after, line, marked: n != null && n >= start && n <= end });
+      if (n === end) target = rows.length;
+      if (target && rows.length >= target + extra) break;
+    }
+    if (target) {
+      const first = rows.findIndex(r => r.marked);
+      return rows.slice(Math.max(0, first - 4 - extra, target - 10 - extra));
+    }
+  }
+  return [];
+}

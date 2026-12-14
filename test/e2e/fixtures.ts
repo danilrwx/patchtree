@@ -16,6 +16,7 @@
 // loaded, exposing the MV3 background service worker (used to seed a token).
 import { test as base, chromium, type BrowserContext, type Page } from "@playwright/test";
 import path from "node:path";
+import { withFirefox } from "./firefox";
 
 const dist = path.resolve(__dirname, "../../dist");
 
@@ -41,6 +42,7 @@ export async function seedToken(
 export const test = base.extend<{ context: BrowserContext }>({
   // biome-ignore lint/correctness/noEmptyPattern: Playwright requires the destructure even for a no-dependency fixture
   context: async ({}, use) => {
+    if (process.env.PT_FIREFOX === "1") return withFirefox(use);
     const context = await chromium.launchPersistentContext("", {
       // MV3 extensions never loaded in the old headless mode, hence the historic
       // "headed under xvfb" setup. Chromium's new headless does support them, so

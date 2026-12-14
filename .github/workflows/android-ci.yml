@@ -1,0 +1,49 @@
+name: Android ci
+on:
+  push:
+    paths: ["android/**", "src/**", "scripts/build-indexers.sh", "tools/clang-index/**", "package*.json", "tools/code-index/**", "shared/**", ".github/workflows/android-*.yml"]
+  pull_request:
+    paths: ["android/**", "src/**", "scripts/build-indexers.sh", "tools/clang-index/**", "package*.json", "tools/code-index/**", "shared/**", ".github/workflows/android-*.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    env:
+      PATCHTREE_GITHUB_CLIENT_ID: ${{ vars.PATCHTREE_GITHUB_CLIENT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: tools/code-index/go.mod
+          cache: false
+      - run: cd tools/code-index && go test ./...
+      - run: python3 android/syntax/build.py host
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - uses: actions/cache@v4
+        with:
+          path: build/indexers
+          key: android-index-${{ hashFiles('scripts/build-indexers.sh', 'tools/clang-index/**') }}
+        id: indexers
+      - if: steps.indexers.outputs.cache-hit != 'true'
+        run: ./scripts/build-indexers.sh
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+      - run: sdkmanager --install "platforms;android-35" "build-tools;35.0.0" "ndk;27.2.12479018"
+      - uses: gradle/actions/setup-gradle@v4
+      - run: cd android && ./gradlew testDebugUnitTest assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: patchtree-debug
+          path: android/build/outputs/apk/debug/patchtree-debug.apk
+          if-no-files-found: error

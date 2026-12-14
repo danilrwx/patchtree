@@ -124,9 +124,65 @@ test("shows word-diff marks and toggles to side-by-side", async ({ context, page
   expect(await page.locator(".pt-word-add").count()).toBeGreaterThan(0);
   expect(await page.locator(".pt-word-del").count()).toBeGreaterThan(0);
 
+  await expect(page.locator(".pt-unified .pt-mark")).toHaveCount(0);
+  await expect(page.locator(".pt-unified tr.pt-add").first().locator("td")).toHaveCount(3);
+
   // inline by default, then switch to split
   await expect(page.locator(".pt-mode-unified")).toHaveCount(1);
   await page.locator("#pt-view-toggle").click();
   await expect(page.locator(".pt-mode-split")).toHaveCount(1);
   await expect(page.locator(".pt-mode-unified")).toHaveCount(0);
+});
+
+test("only changed files lose viewed state after a push",async({context,page})=>{
+  await mockGithub(context);
+  const original = (await import("node:fs")).readFileSync(__dirname+"/../fixtures/pr130.diff","utf8");
+  let raw=original;
+  await context.route(DIFF_URL,route=>route.fulfill({contentType:"text/plain",body:raw}));
+  await page.goto(DIFF_URL);
+  const files=page.locator("section.pt-file");
+  const cb=(i:number)=>files.nth(i).locator("label.pt-viewed:not(.pt-fullfile) input");
+  await cb(0).check();
+  await cb(1).check();
+  await page.reload();
+  await expect(cb(0)).toBeChecked();
+  await expect(cb(1)).toBeChecked();
+  raw=original.replace('= "byNodeName"', '= "byNodeName2"');
+  await page.reload();
+  await expect(page.locator('section[data-changed-since-review]')).toHaveCount(1);
+  await page.reload();
+  await expect(page.locator("section[data-changed-since-review]")).toHaveCount(1);
+  await page.locator(".pt-filter-dd > summary").click();
+  await page.getByLabel(/Changed since viewed/).check();
+  await expect(page.locator("#pt-tree-list .pt-tree-file:visible")).toHaveCount(1);
+  await expect(page.locator('section.pt-file label.pt-viewed:not(.pt-fullfile) input:checked')).toHaveCount(1);
+});
+
+test("one file mode follows keyboard navigation",async({context,page})=>{
+  await mockGithub(context);
+  await page.goto(DIFF_URL);
+  await page.locator("#pt-settings > summary").click();
+  await page.getByText("One file at a time",{exact:true}).locator("..").locator("input").check();
+  await page.keyboard.press("Escape");
+  const visible=page.locator("section.pt-file:visible");
+  await expect(visible).toHaveCount(1);
+  const path=await visible.getAttribute("data-path");
+  await page.locator("#pt-bar").click({position:{x:1,y:1}});
+  await page.keyboard.press("j");
+  await expect(visible).not.toHaveAttribute("data-path",path!);
+});
+
+test("marking a file can advance in single-file mode", async ({ context, page }) => {
+  await mockGithub(context);
+  await seedToken(context, page, DIFF_URL, "github.com");
+  await expect(page.locator("#pt-progress")).toContainText("0/2");
+  const worker = context.serviceWorkers()[0] ?? await context.waitForEvent("serviceworker");
+  await worker.evaluate(() => chrome.storage.sync.set({ settings: { singleFile: true, nextUnseen: true } }));
+  await page.reload();
+  const files = page.locator("section.pt-file");
+  await expect(files.first()).toBeVisible();
+  await expect(files.nth(1)).toBeHidden();
+  await files.first().locator("label.pt-viewed:not(.pt-fullfile) input").check();
+  await expect(files.nth(1)).toBeVisible();
+  await expect(files.first()).toBeHidden();
 });

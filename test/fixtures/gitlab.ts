@@ -132,6 +132,7 @@ export async function mockGitlabStateful(
     ? [{ id: 900, note: DRAFT_BODY, position: draftPos }]
     : [];
   let nextId = 901;
+  const reviewers = [{ id: 8, username: "alex" }];
 
   await context.route(`${DIFF_URL}*`, (route) =>
     route.fulfill({ contentType: "text/plain; charset=utf-8", body: diff })
@@ -156,6 +157,11 @@ export async function mockGitlabStateful(
       return json({});
     }
     const delM = /\/draft_notes\/(\d+)$/.exec(p);
+    if (delM && req.method() === "PUT") {
+      const draft = drafts.find(d => String(d.id) === delM[1]);
+      draft.note = req.postDataJSON().note;
+      return json(draft);
+    }
     if (delM && req.method() === "DELETE") {
       const i = drafts.findIndex((d) => String(d.id) === delM[1]);
       if (i >= 0) drafts.splice(i, 1);
@@ -173,8 +179,12 @@ export async function mockGitlabStateful(
     if (p.includes(`${base}/discussions`)) return json([]);
     if (p.includes(`${base}/approvals`)) return json({ approved_by: [] });
     if (p.includes(`${base}/commits`)) return json([]);
-    if (p.endsWith(base)) return json(mr);
-    if (p.endsWith("/api/v4/user")) return json({ id: 9, name: "Me" });
+    if (p.endsWith(base)) return json({ ...mr, author: { ...mr.author, id: 1 }, reviewers });
+    if (p.endsWith("/api/graphql") && req.postDataJSON().query.includes("mutation JoinReview")) {
+      reviewers.push({ id: 9, username: "me" });
+      return json({ data: { mergeRequestSetReviewers: { errors: [] } } });
+    }
+    if (p.endsWith("/api/v4/user")) return json({ id: 9, name: "Me", username: "me" });
     if (p.endsWith("/api/v4/markdown")) {
       const body = (req.postDataJSON?.() ?? {}) as { text?: string };
       return json({ html: `<p>${body.text ?? ""}</p>` });

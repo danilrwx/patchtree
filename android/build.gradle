@@ -1,0 +1,95 @@
+plugins {
+ id 'com.android.application' version '8.8.2'
+ id 'org.jetbrains.kotlin.android' version '2.0.21'
+ id 'org.jetbrains.kotlin.plugin.compose' version '2.0.21'
+}
+def githubClient = System.getenv('PATCHTREE_GITHUB_CLIENT_ID') ?: ''
+if (githubClient && !(githubClient ==~ /[A-Za-z0-9_-]{8,128}/)) throw new GradleException('Invalid GitHub OAuth client ID')
+android {
+ namespace 'dev.inkpatch'
+ sourceSets.main.assets.srcDir('../shared/themes')
+ compileSdk 35
+ defaultConfig {
+    testInstrumentationRunner 'dev.inkpatch.EngineSmoke'
+    buildConfigField 'String', 'GITHUB_CLIENT_ID', '"' + githubClient + '"'
+    minSdk 26; targetSdk 35; versionCode = (System.getenv('PATCHTREE_ANDROID_VERSION_CODE') ?: '1').toInteger(); versionName = (System.getenv('PATCHTREE_ANDROID_VERSION_NAME') ?: '0.1.0') }
+ buildFeatures { compose true; buildConfig true }
+ compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}
+dependencies {
+ androidTestImplementation 'androidx.core:core-ktx:1.13.1'
+ implementation 'org.commonmark:commonmark:0.24.0'
+ implementation 'org.commonmark:commonmark-ext-gfm-strikethrough:0.24.0'
+ implementation 'org.commonmark:commonmark-ext-gfm-tables:0.24.0'
+ implementation 'androidx.activity:activity-compose:1.10.1'
+ implementation 'androidx.compose.material3:material3:1.3.2'
+ testImplementation 'junit:junit:4.13.2'
+ testImplementation 'org.json:json:20240303'
+}
+
+// A small Go checker runs as a child process on ARM64. No SDK on the device.
+if (!project.hasProperty('withoutGo')) {
+    def libs = layout.buildDirectory.dir('generated/navigation')
+    def checker = tasks.register('buildNavigation', Exec) {
+        workingDir '../tools/code-index'
+        inputs.files(fileTree('../tools/code-index') { include '*.go', 'go.mod', 'go.sum' })
+        def binary = libs.get().file('arm64-v8a/libpatchtree_nav.so').asFile
+        outputs.file binary
+        environment 'GOOS', 'android'
+        environment 'GOARCH', 'arm64'
+        environment 'CGO_ENABLED', '0'
+        commandLine 'go', 'build', '-trimpath', '-ldflags=-s -w', '-o', binary, '.'
+    }
+    android.sourceSets.main.jniLibs.srcDir(libs)
+    android.packaging.jniLibs.useLegacyPackaging = true
+    android.packaging.jniLibs.keepDebugSymbols += ['**/libpatchtree_nav.so']
+    tasks.named('preBuild').configure { dependsOn checker }
+}
+
+if (!project.hasProperty('withoutGo')) {
+    def syntax = tasks.register('buildSyntax', Exec) {
+        inputs.files(fileTree('syntax'), fileTree('../shared/grammars'), fileTree('../shared/queries'))
+        outputs.dir layout.buildDirectory.dir('syntax/jni')
+        environment 'ANDROID_HOME', android.sdkDirectory
+        commandLine 'python3', 'syntax/build.py'
+    }
+    android.sourceSets.main.jniLibs.srcDir(layout.buildDirectory.dir('syntax/jni'))
+    android.packaging.jniLibs.keepDebugSymbols += ['**/libpatchtree_syntax.so']
+    tasks.named('preBuild').configure { dependsOn syntax }
+}
+
+// Both targets bundle the same TypeScript compiler, Clang Wasm and navigation code.
+def engineDir = layout.buildDirectory.dir('generated/indexEngine')
+def indexEngine = tasks.register('buildIndexEngine', Exec) {
+    workingDir '..'
+    inputs.files(fileTree('../src') { include '*index*.ts', 'snapshot.ts', 'navigation-map.ts' })
+    inputs.dir('../build/indexers')
+    outputs.dir engineDir
+    commandLine 'node_modules/.bin/esbuild', 'src/android-index.ts', '--bundle', '--format=esm',
+        '--platform=browser', '--target=es2020', "--outfile=${engineDir.get()}/engine.js"
+    doLast {
+        project.sync {
+            from '../build/indexers'
+            exclude 'clang-version'
+            // Android unpacks .gz assets automatically. Retain the compressor input bytes.
+            rename { it.endsWith('.gz') ? it + '.bin' : it }
+            into engineDir.get().dir('assets/code-index')
+        }
+    }
+}
+android.sourceSets.main.assets.srcDir(engineDir)
+tasks.named('preBuild').configure { dependsOn indexEngine }
+
+// Exercise the actual native protocol in JVM tests on the build host.
+def hostEngine = layout.buildDirectory.file("host/patchtree-nav")
+def buildHostEngine = tasks.register('buildHostEngine', Exec) {
+    workingDir '../tools/code-index'
+    inputs.files(fileTree('../tools/code-index') { include '*.go', 'go.mod', 'go.sum' })
+    outputs.file hostEngine
+    commandLine 'go', 'build', '-trimpath', '-o', hostEngine.get().asFile, '.'
+}
+tasks.withType(Test).configureEach {
+    dependsOn buildHostEngine
+    inputs.file hostEngine
+    systemProperty 'patchtree.engine', hostEngine.get().asFile.absolutePath
+}

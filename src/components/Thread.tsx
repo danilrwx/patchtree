@@ -33,6 +33,7 @@ import {
   type SugPart,
   type ReviewApi,
 } from "../store";
+import { Reactions } from "./Reactions";
 import { CommentForm } from "./CommentForm";
 
 // the review actions live in the store (set by review.ts); non-null because the
@@ -159,7 +160,6 @@ function Suggestion(props: { part: SugPart; thread: ReviewThread; meta?: unknown
           <For each={before()}>
             {(l, i) => (
               <tr class="pt-del">
-                <td class="pt-mark">−</td>
                 <td class="pt-code" innerHTML={renderLineHTML(l, hl()[i()], wd(i())?.a ?? null)} />
               </tr>
             )}
@@ -167,7 +167,6 @@ function Suggestion(props: { part: SugPart; thread: ReviewThread; meta?: unknown
           <For each={sug()}>
             {(l, i) => (
               <tr class="pt-add">
-                <td class="pt-mark">+</td>
                 <td
                   class="pt-code"
                   innerHTML={renderLineHTML(l, hl()[before().length + i()], wd(i())?.b ?? null)}
@@ -226,11 +225,12 @@ function Note(props: { note: ReviewNote; thread: ReviewThread }) {
         <span class="pt-note-author">{props.thread.pending ? rv().me?.name || "You" : props.note.author}</span>
         <Show
           when={props.thread.pending}
-          fallback={<span class="pt-note-date">{new Date(props.note.createdAt).toLocaleString()}</span>}
+          fallback={<span class="pt-note-date">{new Date(props.note.createdAt).toLocaleString("en")}</span>}
         >
           <span class="pt-badge-pending">Pending</span>
         </Show>
         <Show when={props.thread.pending}>
+          <button type="button" title="Edit draft" innerHTML={icons.edit} onClick={() => setEditing(true)} />
           <button type="button" class="pt-draft-del" onClick={() => rv().discardDraft(props.thread)}>
             discard
           </button>
@@ -272,6 +272,7 @@ function Note(props: { note: ReviewNote; thread: ReviewThread }) {
           </span>
         </Show>
       </div>
+      <Show when={!props.thread.pending && rv().token}><Reactions note={props.note} user={rv().me?.id} react={rv().react}/></Show>
       <Show when={editing()} fallback={<NoteBody note={props.note} thread={props.thread} />}>
         <CommentForm
           placeholder="Edit comment…"
@@ -303,6 +304,7 @@ function ThreadActions(props: { thread: ReviewThread }) {
         }
       >
         <CommentForm
+          local={rv().localDraft("reply:" + props.thread.id)}
           placeholder="Reply…"
           renderMarkdown={rv().renderMarkdown}
           onError={(m) => rv().status(m, true)}
@@ -359,7 +361,7 @@ function Thread(props: { thread: ReviewThread }) {
 // the comment cell(s): full width in unified, the thread's half in split
 function CommentCell(props: { split: boolean; side: string; children: JSX.Element }) {
   return (
-    <Show when={props.split} fallback={<td colspan={4}>{props.children}</td>}>
+    <Show when={props.split} fallback={<td colspan={3}>{props.children}</td>}>
       <Show
         when={props.side === "old"}
         fallback={
@@ -400,6 +402,7 @@ function InlineForm(props: { pos: Composing; split: boolean; side: string }) {
       <CommentCell split={props.split} side={props.side}>
         <div class="pt-comment-lines">{label()}</div>
         <CommentForm
+          local={rv().localDraft(JSON.stringify([props.pos.path, props.pos.side, props.pos.startLine, props.pos.endLine]))}
           placeholder="Leave a comment (drag or shift-click line numbers to select a range)…"
           renderMarkdown={rv().renderMarkdown}
           onError={(m) => rv().status(m, true)}
@@ -416,12 +419,12 @@ function InlineForm(props: { pos: Composing; split: boolean; side: string }) {
 }
 
 // General (non-line) discussion, prepended to the diff area by review.js.
-export function GeneralThreads() {
+export function GeneralThreads(collapsed=false) {
   const general = () => reviewThreads().filter((t) => t.general);
   return (
     <Show when={general().length}>
-      <details id="pt-mr-threads" open>
-        <summary>{`Discussion (${general().length})`}</summary>
+      <details id="pt-mr-threads" open={!collapsed}>
+        <summary>{`${collapsed?"General discussions":"Discussion"} (${general().length})`}</summary>
         <For each={general()}>
           {(t) => (
             <div class="pt-thread">

@@ -34,6 +34,7 @@ export interface CommentFormProps {
   onDraft?: ((body: string) => Promise<void>) | null;
   // prefill (used by the inline note editor)
   initial?: string;
+  local?: { read(): string; write(body: string): void; restore(): string };
 }
 
 export function CommentForm(props: CommentFormProps) {
@@ -46,7 +47,8 @@ export function CommentForm(props: CommentFormProps) {
   const busy = () => pending() !== "";
 
   onMount(() => {
-    if (props.initial) ta.value = props.initial;
+    ta.value = props.initial ?? props.local?.read() ?? "";
+    ta.addEventListener("input", () => props.local?.write(ta.value));
     setTimeout(() => ta.focus());
   });
 
@@ -62,6 +64,7 @@ export function CommentForm(props: CommentFormProps) {
     setPending(key);
     try {
       await fn(ta.value);
+      props.local?.write("");
       props.onClose();
     } catch (e: any) {
       props.onError(`comment failed: ${e.message}`);
@@ -103,6 +106,7 @@ export function CommentForm(props: CommentFormProps) {
               props.suggestionSyntax === "github" ? "" : `:-${props.suggestionMinus ?? 0}+0`;
             const block = `\`\`\`suggestion${header}\n${props.suggestionText}\n\`\`\`\n`;
             ta.setRangeText(block, s, ta.selectionEnd);
+            ta.dispatchEvent(new Event("input"));
             ta.focus();
             const lineStart = s + block.indexOf("\n") + 1;
             ta.selectionStart = lineStart;
@@ -110,6 +114,15 @@ export function CommentForm(props: CommentFormProps) {
           })}
         </Show>
       </div>
+      <Show when={props.local?.restore()}>
+        <button type="button" onClick={(event) => {
+          if (ta.value && !confirm("Replace current text?")) return;
+          ta.value = props.local!.restore();
+          props.local!.write(ta.value);
+          (event.currentTarget as HTMLButtonElement).hidden=true;
+          setPreview(false);
+        }}>Insert selected draft</button>
+      </Show>
       <textarea ref={ta} placeholder={props.placeholder} rows={3} style={{ display: preview() ? "none" : "" }} />
       <div class="pt-md pt-form-preview" style={{ display: preview() ? "" : "none" }} innerHTML={previewHtml()} />
       <div class="pt-form-actions">

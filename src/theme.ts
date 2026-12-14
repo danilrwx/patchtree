@@ -14,16 +14,11 @@
 
 // Built-in base16 palettes plus the CSS-variable mapping that drives theming.
 
-export const BASE16: Record<string, string> = {
-  "Gruvbox Dark": "1d2021 3c3836 504945 665c54 bdae93 d5c4a1 ebdbb2 fbf1c7 fb4934 fe8019 fabd2f b8bb26 8ec07c 83a598 d3869b d65d0e",
-  Nord: "2e3440 3b4252 434c5e 4c566a d8dee9 e5e9f0 eceff4 8fbcbb bf616a d08770 ebcb8b a3be8c 88c0d0 81a1c1 b48ead 5e81ac",
-  Dracula: "282a36 363948 44475a 6272a4 9ea8c7 f8f8f2 f8f8f2 ffffff ff5555 ffb86c f1fa8c 50fa7b 8be9fd 61bfff bd93f9 ff79c6",
-  "One Dark": "282c34 353b45 3e4451 545862 565c64 abb2bf b6bdca c8ccd4 e06c75 d19a66 e5c07b 98c379 56b6c2 61afef c678dd be5046",
-  "Tomorrow Night": "1d1f21 282a2e 373b41 969896 b4b7b4 c5c8c6 e0e0e0 ffffff cc6666 de935f f0c674 b5bd68 8abeb7 81a2be b294bb a3685a",
-  "Solarized Dark": "002b36 073642 586e75 657b83 839496 93a1a1 eee8d5 fdf6e3 dc322f cb4b16 b58900 859900 2aa198 268bd2 6c71c4 d33682",
-  "Solarized Light": "fdf6e3 eee8d5 93a1a1 839496 657b83 586e75 073642 002b36 dc322f cb4b16 b58900 859900 2aa198 268bd2 6c71c4 d33682",
-  "Default Dark": "181818 282828 383838 585858 b8b8b8 d8d8d8 e8e8e8 f8f8f8 ab4642 dc9656 f7ca88 a1b56c 86c1b9 7cafc2 ba8baf a16946",
-};
+import themes from "../shared/themes/themes.json";
+
+export const BASE16: Record<string, string> = Object.fromEntries(
+  themes.filter((theme) => theme.system === "base16").map((theme) => [theme.name, theme.palette])
+);
 
 function hexRgba(hex: string, a: number) {
   const n = parseInt(hex, 16);
@@ -103,6 +98,9 @@ const THEME_VARS = (c: string[]): Record<string, string> => {
 };
 
 export function applySettings(s: any, customThemes: Record<string, string>) {
+  document.documentElement.classList.toggle("pt-gray",s.diffMode === 1);
+  document.documentElement.classList.toggle("pt-ink",s.diffMode === 2);
+  document.documentElement.classList.toggle("pt-weight",!!s.weightSyntax);
   const st = document.documentElement.style;
   if (s.uiFont) st.setProperty("--pt-ui", `"${s.uiFont}", system-ui, sans-serif`);
   else st.removeProperty("--pt-ui");

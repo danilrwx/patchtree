@@ -63,18 +63,24 @@ test("code navigation matches the revision, side and UTF-8 token range", async (
       },
     },
   };
+  await expect(page.getByRole("button", { name: "Import code index", includeHidden: true })).toHaveCount(0);
+  await seedToken(context, page, DIFF_URL, "github.com");
+  // Exercise the real validation and rendering path with a synthetic cache response.
   const load = async (revision: string, data = index) => {
+    await worker.evaluate((body) => {
+      const scope = globalThis as typeof globalThis & { originalMatch?: typeof Cache.prototype.match };
+      const match = scope.originalMatch ??= Cache.prototype.match;
+      Cache.prototype.match = async function (request, options) {
+        if (typeof request === "string" && request.endsWith("&language=go")) {
+          return new Response(body, { headers: { "X-Patchtree-Expires": String(Date.now()+60000) } });
+        }
+        return match.call(this, request, options);
+      };
+    }, JSON.stringify({ ...data, revision }));
     const settings = page.locator("#pt-settings");
     await settings.locator("summary").first().click();
-    const [picker] = await Promise.all([
-      page.waitForEvent("filechooser"),
-      settings.getByRole("button", { name: "Import code index" }).click(),
-    ]);
-    await picker.setFiles({
-      name: "code-index.json",
-      mimeType: "application/json",
-      buffer: Buffer.from(JSON.stringify({ ...data, revision })),
-    });
+    await settings.getByRole("button", { name: "Index Go sources" }).click();
+    await expect(settings.getByRole("button", { name: "Index Go sources" })).toBeEnabled();
     await settings.locator("summary").first().click();
   };
   await load("2".repeat(40));
@@ -216,6 +222,10 @@ test("builds and reuses a large Go index with cross-package navigation", async (
     return card;
   };
   await expect(status).toBeAttached();
+  await page.locator("#pt-settings > summary").click();
+  await page.getByRole("button", { name: "Index Go sources" }).click();
+  await expect(status).toHaveText(/Indexed 11111111/, {timeout:30000});
+  await page.locator("#pt-settings > summary").click();
   const card = await findDefinition();
   await expect.poll(storedChunks).toBe(3);
   await card.getByRole("button", { name: "shared/def.go:2" }).click();
@@ -248,6 +258,8 @@ test("shows and clears index caches independently and rebuilds in the open diff"
     contentType: "text/plain",
     body: "diff --git a/use.go b/use.go\n--- a/use.go\n+++ b/use.go\n@@ -1 +1,2 @@\n package demo\n+var x = value\n",
   }));
+  // This case measures only repository snapshots. Exercise focused caching separately.
+  await context.route(`${HOST}/api/v4/projects/**/repository/files/**`, route => route.fulfill({ status: 404 }));
   const archive = tarGzip({ "go.mod": "module example.com/demo\n", "use.go": "package demo\nvar x = value\n",
     "value.go": "package demo\nconst value = 1\n" });
   let downloads = 0;
@@ -329,7 +341,7 @@ test("shows and clears index caches independently and rebuilds in the open diff"
   }), TOKEN_HOST)).toEqual({ token: "e2e-token", font: 15 });
 });
 
-test("indexes a test-file symbol on first click and reuses the result after reload", async ({ context, page }) => {
+test("indexes a test-file symbol in the full workspace and reuses the result after reload", async ({ context, page }) => {
   await mockGithub(context);
   const head = "1".repeat(40);
   const repository = `https://github.com/${OWNER}/${REPO}`;
@@ -415,13 +427,16 @@ test("indexes a test-file symbol on first click and reuses the result after relo
     }
     throw new Error("Missing token");
   }, name);
-  await clickSymbol("Label");
+  await page.locator("#pt-settings > summary").click();
+  await page.getByRole("button", { name: "Index Go sources" }).click();
+  await page.locator("#pt-settings > summary").click();
   const dialog = page.getByRole("dialog", { name: "Go to definition" });
-  await expect(page.locator(".pt-code-feedback")).toHaveText("Indexing Go…");
+  await expect(status).toHaveText("Indexing Go…");
   await expect.poll(downloads).toBe(1);
   await page.evaluate(() => document.dispatchEvent(new Event("scroll")));
   await worker.evaluate(() => (globalThis as typeof globalThis & { releaseArchive: () => void }).releaseArchive());
   await expect(status).toHaveText(/Indexed 11111111/);
+  await clickSymbol("Label");
   await expect(dialog.getByRole("button", { name: "worker/worker.go:3" })).toBeVisible();
   await dialog.getByRole("button", { name: "Find references" }).click();
   const references = page.getByRole("dialog", { name: "Find references" });
@@ -504,8 +519,12 @@ test("indexes a test-file symbol on first click and reuses the result after relo
     await cache.put(key, new Response(saved.body, { headers: { "X-Patchtree-Expires": "1" } }));
   }, repository);
   await page.reload();
-  await expect(status).not.toHaveText(/Indexed/);
+  await expect(status).not.toHaveText(/Indexed 11111111/);
   expect(await downloads()).toBe(1);
+  await page.locator("#pt-settings > summary").click();
+  await page.getByRole("button", { name: "Index Go sources" }).click();
+  await expect(status).toHaveText(/Indexed 11111111/);
+  await page.locator("#pt-settings > summary").click();
   await clickSymbol("Label");
   await expect(dialog.locator("pre .pt-keyword").first()).toHaveText("func");
   expect(await downloads()).toBe(1);
@@ -643,7 +662,9 @@ for (const auth of ["token", "session", "anonymous"] as const) {
         " package demo", "+var x = y", "",
       ].join("\n"),
     }));
-    const archive = tarGzip({ "go.mod": "module example.com/demo\n", "use.go": "package demo\nvar x = y\n", "value.go": "package demo\nconst y = 1\n" });
+    // This case measures only repository snapshots. Exercise focused caching separately.
+  await context.route(`${HOST}/api/v4/projects/**/repository/files/**`, route => route.fulfill({ status: 404 }));
+  const archive = tarGzip({ "go.mod": "module example.com/demo\n", "use.go": "package demo\nvar x = y\n", "value.go": "package demo\nconst y = 1\n" });
     const endpoint = `${HOST}/api/v4/projects/${encodeURIComponent(PROJECT)}/repository/archive.tar.gz?sha=${"1".repeat(40)}&include_lfs_blobs=false`;
     const requests: (string | undefined)[] = [];
     const credentials = (headers: Record<string, string>) =>
@@ -783,6 +804,12 @@ for (const [analyzer, changed, from, token, target, row, buildContext] of [
       await expect(status).toHaveText("Indexed 11111111");
       await expect(progress).toBeHidden();
       await settings.locator("summary").first().click();
+    }
+    if (!buildContext) {
+      await page.locator("#pt-settings > summary").click();
+      await page.getByRole("button", {name: "Index " + analyzer + " sources"}).click();
+      await expect(status).toHaveText(/indexed 11111111/i, {timeout:30000});
+      await page.locator("#pt-settings > summary").click();
     }
     const coldStart = Date.now();
     await goto(diffCell(from, analyzer === "C/C++" ? 2 : 3), token);
@@ -947,7 +974,7 @@ test("reuses C/C++ analysis across merge requests and invalidates changed includ
   const worker = context.serviceWorkers()[0] ?? await context.waitForEvent("serviceworker");
   expect(await worker.evaluate(async ({ chunk, head }) => {
     const storage = await caches.open("patchtree-index-v4");
-    const keys = await storage.keys();
+    const keys = (await storage.keys()).filter(item => !new URL(item.url).searchParams.has("file"));
     const current = await storage.match(keys.find((item) => item.url.includes(head))!);
     const size = Number(current?.headers.get("X-Patchtree-Size"));
     const body = await current!.blob();
@@ -1007,3 +1034,54 @@ test("reuses Go importers after a function body edit and updates moved definitio
     await page.keyboard.press("Escape");
   }
 });
+
+for (const [path, code, target, definition] of [
+  ["main.go", 'package demo\nimport "fmt"\nfunc run(){fmt.Println(1)}', "/@go/go@go1.24.4/fmt/print.go", "package fmt\nfunc Println(n int) {}"],
+  ["app.js", "import { pick } from './lib';\npick()", "lib.ts", "export function pick() { return 1 }"],
+  ["app.cpp", '#include "lib.hpp"\nint a() { return pick(); }', "lib.hpp", "inline int pick() { return 1; }"],
+]) {
+  test(`focused ${path} follows an import without downloading an archive`, async ({ context, page }) => {
+    await mockGitlab(context);
+    const files = new Map([[path, code], [target, definition], ["go.mod","module example.org/demo\ngo 1.24\ntoolchain go1.24.4\n"]]);
+    const go = path.endsWith(".go");
+    const line = code.split("\n").length;
+    const reads: string[] = [];
+    let archives = 0;
+    await context.route(GITLAB_DIFF, route => route.fulfill({
+      contentType: "text/plain",
+      body: `diff --git a/${path} b/${path}\n--- a/${path}\n+++ b/${path}\n@@ -0,0 +1,${line} @@\n+${code.replaceAll("\n","\n+")}\n`,
+    }));
+    await context.route(`${HOST}/api/v4/projects/**/repository/archive.tar.gz?**`, route => {
+      archives++;
+      return route.abort();
+    });
+    await context.route(`${HOST}/api/v4/projects/**/repository/files/**`, route => {
+      const url = new URL(route.request().url());
+      const file = decodeURIComponent(url.pathname.split("/files/")[1].replace(/\/raw$/, ""));
+      expect(url.searchParams.get("ref")).toBe("1".repeat(40));
+      reads.push(file);
+      return route.fulfill({ status: files.has(file) ? 200 : 404, body: files.get(file) ?? "" });
+    });
+    await seedToken(context, page, GITLAB_DIFF, TOKEN_HOST);
+    if (go) {
+      const worker = context.serviceWorkers()[0] ?? await context.waitForEvent("serviceworker");
+      await worker.evaluate(({definition}) => {
+        const original = globalThis.fetch.bind(globalThis);
+        globalThis.fetch = async (input, options) => {
+          if (input === "https://api.github.com/repos/golang/go/contents/src/fmt?ref=go1.24.4" && options?.credentials === "omit")
+            return Response.json([{name:"print.go"}]);
+          if (input === "https://raw.githubusercontent.com/golang/go/go1.24.4/src/fmt/print.go" && options?.credentials === "omit")
+            return new Response(definition);
+          if (String(input).includes("golang/go")) throw new Error("Unexpected public request");
+          return original(input, options);
+        };
+      },{definition});
+    }
+    await expect(page.locator(".pt-code-index-row [role=status]")).toHaveText(/Indexed files: 1/);
+    expect(reads).not.toContain(target);
+    await caretOn(page.locator(`.pt-unified tr[data-new="${line}"] .pt-code`), go ? "Println" : "pick");
+    await page.keyboard.press("Control+Enter");
+    await expect(page.getByRole("button", { name: target + (go ? ":2" : ":1"), exact: true })).toBeVisible();
+    expect(archives).toBe(0);
+  });
+}

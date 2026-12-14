@@ -21,7 +21,7 @@ import {
   counts,
   activeFile,
   hiddenExts,
-  showViewed,
+  showViewed, onlyChanged, changedFiles,
   showDeleted,
   extOf,
   type TreeFile,
@@ -65,6 +65,7 @@ function collectFiles(node: Node, out: TreeFile[] = []): TreeFile[] {
 // `ignoreViewed` keeps a folder's checkbox acting on the files it stands for
 // even while the "Viewed files" filter hides the ones already marked
 function isVisible(f: TreeFile, q: string, ignoreViewed = false): boolean {
+  if (onlyChanged() && !changedFiles().has(f.path)) return false;
   if (hiddenExts[extOf(f.path)]) return false;
   if (!ignoreViewed && !showViewed() && viewed[f.path]) return false;
   if (!showDeleted() && f.status === "deleted") return false;

@@ -18,6 +18,8 @@ export type IndexRequest = {
   language: IndexLanguage; repository: string; revision: string; archive: Uint8Array<ArrayBuffer>;
   chunkCache?: string;
   buildContext?: boolean;
+  focused?: boolean;
+  goPackage?: { path: string; zip: boolean };
   unitCache?: { scope: string; epoch: string };
 };
 export type IndexPayload = { index: string; gzip?: boolean };

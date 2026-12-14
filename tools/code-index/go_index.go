@@ -385,6 +385,9 @@ func (idx *goIndexer) check(id, name, goVersion string, files []*ast.File, impor
 }
 
 func (idx *goIndexer) addOccurrence(ident *ast.Ident, obj types.Object, testsOnly bool) {
+	if builtin := idx.checked["builtin"]; builtin != nil && obj != nil && obj.Parent() == types.Universe {
+		obj = builtin.Scope().Lookup(ident.Name)
+	}
 	if obj == nil || !obj.Pos().IsValid() {
 		return
 	}

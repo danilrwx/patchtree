@@ -27,6 +27,7 @@ import {
 } from "../diff";
 import type { FileStatus } from "../store";
 import {
+  settings,
   highlights,
   hlKey,
   ctxLines,
@@ -126,7 +127,7 @@ export function DiffFile(props: DiffFileProps) {
 
   // reactive line HTML: text + stored highlight ranges (+ optional word-diff bg)
   const code = (text: string, side: string, row: number | null, bg: any) =>
-    renderLineHTML(text, row != null ? highlights[hlKey(path, side, row)] : null, bg);
+    renderLineHTML(text, !settings.noSyntax && row != null ? highlights[hlKey(path, side, row)] : null, bg);
 
   const ctxMeta = (o: number, n: number): RowMeta => ({
     path,
@@ -138,9 +139,9 @@ export function DiffFile(props: DiffFileProps) {
     codeNew: n,
   });
 
-  const ExpandButton = (p: { gap: Gap }) => (
+  const ExpandButton = (p: { gap: Gap; split?: boolean }) => (
     <tr class="pt-expander">
-      <td colspan={4} {...clickable(() => props.onExpand(p.gap))}>
+      <td colspan={p.split ? 4 : 3} {...clickable(() => props.onExpand(p.gap))}>
         <Show when={!gapErr[p.gap.id]} fallback={<span>⚠ {gapErr[p.gap.id]}</span>}>
           <span innerHTML={icons.unfold} /> <span>expand hidden lines</span>
         </Show>
@@ -155,8 +156,7 @@ export function DiffFile(props: DiffFileProps) {
           <tr class="pt-ctx pt-exp" {...metaAttrs(ctxMeta(cl.o, cl.n))}>
             <td class="pt-no">{cl.o}</td>
             <td class="pt-no">{cl.n}</td>
-            <td class="pt-mark" />
-            <td class="pt-code" innerHTML={renderLineHTML(cl.text, ctxHl[ctxKey(p.gap.id, i())], null)} />
+            <td class="pt-code" innerHTML={renderLineHTML(cl.text, settings.noSyntax ? null : ctxHl[ctxKey(p.gap.id, i())], null)} />
           </tr>
         )}
       </For>
@@ -164,10 +164,10 @@ export function DiffFile(props: DiffFileProps) {
   );
 
   const ExpanderS = (p: { gap: Gap }) => (
-    <Show when={ctxLines[p.gap.id]} fallback={<ExpandButton gap={p.gap} />}>
+    <Show when={ctxLines[p.gap.id]} fallback={<ExpandButton gap={p.gap} split />}>
       <For each={ctxLines[p.gap.id]}>
         {(cl, i) => {
-          const html = () => renderLineHTML(cl.text, ctxHl[ctxKey(p.gap.id, i())], null);
+          const html = () => renderLineHTML(cl.text, settings.noSyntax ? null : ctxHl[ctxKey(p.gap.id, i())], null);
           return (
             <tr class="pt-srow pt-exp" {...metaAttrs(ctxMeta(cl.o, cl.n))}>
               <td class="pt-no pt-ctx-no">{cl.o}</td>
@@ -197,7 +197,6 @@ export function DiffFile(props: DiffFileProps) {
           >
             <td class="pt-no">{pair.old!.no}</td>
             <td class="pt-no">{pair.new!.no}</td>
-            <td class="pt-mark" />
             <td class="pt-code" innerHTML={code(pair.new!.text, "new", pair.newRow, null)} />
           </tr>
           <AnchorRows path={path} side="new" line={pair.new!.no} split={false} />
@@ -214,7 +213,6 @@ export function DiffFile(props: DiffFileProps) {
           >
             <td class="pt-no">{pair.old!.no}</td>
             <td class="pt-no" />
-            <td class="pt-mark">-</td>
             <td class="pt-code" innerHTML={code(pair.old!.text, "old", pair.oldRow, pair.wdA)} />
           </tr>
           <AnchorRows path={path} side="old" line={pair.old!.no} split={false} />
@@ -227,7 +225,6 @@ export function DiffFile(props: DiffFileProps) {
           >
             <td class="pt-no" />
             <td class="pt-no">{pair.new!.no}</td>
-            <td class="pt-mark">+</td>
             <td class="pt-code" innerHTML={code(pair.new!.text, "new", pair.newRow, pair.wdB)} />
           </tr>
           <AnchorRows path={path} side="new" line={pair.new!.no} split={false} />
@@ -301,20 +298,17 @@ export function DiffFile(props: DiffFileProps) {
           <colgroup>
             <col style="width:44px" />
             <col style="width:44px" />
-            <col style="width:16px" />
             <col />
           </colgroup>
           <tbody>
             <tr class="pt-del">
               <td class="pt-no" />
               <td class="pt-no" />
-              <td class="pt-mark">-</td>
               <td class="pt-code" innerHTML={renderLineHTML(props.oldPath!, null, nameWd?.a ?? null)} />
             </tr>
             <tr class="pt-add">
               <td class="pt-no" />
               <td class="pt-no" />
-              <td class="pt-mark">+</td>
               <td class="pt-code" innerHTML={renderLineHTML(props.newPath!, null, nameWd?.b ?? null)} />
             </tr>
           </tbody>
@@ -333,7 +327,6 @@ export function DiffFile(props: DiffFileProps) {
           <colgroup>
             <col style="width:44px" />
             <col style="width:44px" />
-            <col style="width:16px" />
             <col />
           </colgroup>
           <tbody>
@@ -343,7 +336,7 @@ export function DiffFile(props: DiffFileProps) {
                   <Show when={canExpand() && seg.gap}>{(g) => <ExpanderU gap={g()} />}</Show>
                   <Show when={showHeader(seg)}>
                     <tr class="pt-hunk">
-                      <td colspan={4}>{hunkText(seg.header)}</td>
+                      <td colspan={3}>{hunkText(seg.header)}</td>
                     </tr>
                   </Show>
                   <For each={seg.pairs}>{(pair) => <UnifiedRows pair={pair} />}</For>

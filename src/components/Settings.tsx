@@ -84,7 +84,7 @@ function FontControl(props: { field: string; bundled: string[]; patch: SettingsP
 
 export function Settings(props: SettingsProps) {
   const num = (field: string, dflt: number) => (e: Event & { currentTarget: HTMLInputElement }) => {
-    const v = Math.max(9, Math.min(20, +e.currentTarget.value || dflt));
+    const v = Math.max(field === "fontSize" ? 6 : 9, Math.min(20, +e.currentTarget.value || dflt));
     e.currentTarget.value = String(v);
     props.patch(field, v);
   };
@@ -114,7 +114,7 @@ export function Settings(props: SettingsProps) {
         />
       </Row>
       <Row label="Code font size">
-        <input type="number" min={9} max={20} value={(settings.fontSize as number) || 14} onChange={num("fontSize", 14)} />
+        <input type="number" min={6} max={20} value={(settings.fontSize as number) || 14} onChange={num("fontSize", 14)} />
       </Row>
       <Row label="UI font size">
         <input type="number" min={9} max={20} value={(settings.uiFontSize as number) || 14} onChange={num("uiFontSize", 14)} />
@@ -125,6 +125,32 @@ export function Settings(props: SettingsProps) {
           checked={!settings.noDescription}
           onChange={(e) => props.patch("noDescription", !e.currentTarget.checked)}
         />
+      </Row>
+      <Row label="Syntax highlighting">
+        <input type="checkbox" checked={!settings.noSyntax} onChange={(e) => props.patch("noSyntax", !e.currentTarget.checked)} />
+      </Row>
+      <Row label="Diff mode">
+        <Select options={() => ["Color", "Grayscale", "Mono"].map((label, value) => ({label,value}))}
+          value={() => settings.diffMode || 0} onChange={v => props.patch("diffMode",v)} />
+      </Row>
+      <Row label="Bold highlighting">
+        <input type="checkbox" checked={!!settings.weightSyntax} onChange={e=>props.patch("weightSyntax",e.currentTarget.checked)} />
+      </Row>
+      <Row label="One file at a time">
+        <input type="checkbox" checked={!!settings.singleFile} onChange={e=>props.patch("singleFile",e.currentTarget.checked)} />
+      </Row>
+      <Row label="Advance to next unviewed file">
+        <input type="checkbox" checked={!!settings.nextUnseen} onChange={e=>props.patch("nextUnseen",e.currentTarget.checked)} />
+      </Row>
+      <Row label="Collapse viewed files">
+        <input type="checkbox" checked={!settings.keepViewedOpen} onChange={e=>props.patch("keepViewedOpen",!e.currentTarget.checked)} />
+      </Row>
+      <Row label="Pages · PgUp / PgDn">
+        <input type="checkbox" checked={!!settings.paging} onChange={e=>props.patch("paging",e.currentTarget.checked)} />
+      </Row>
+      <Row label="Page overlap">
+        <Select options={() => [10,20,25,30,40].map(value=>({label:value+"%",value}))}
+          value={() => settings.overlap ?? 25} onChange={v=>props.patch("overlap",v)} />
       </Row>
       <Row label="Word diff">
         <input type="checkbox" checked={!settings.noWordDiff} onChange={(e) => props.patch("noWordDiff", !e.currentTarget.checked)} />

@@ -1,5 +1,7 @@
 # patchtree
 
+[patchtree for Android](android/) brings the same themes, Tree-sitter queries and Go navigation to phones and e-readers.
+
 [![build](https://github.com/danilrwx/patchtree/actions/workflows/release.yml/badge.svg?branch=main)](https://github.com/danilrwx/patchtree/actions/workflows/release.yml)
 ![unit coverage](https://img.shields.io/badge/unit_coverage-%E2%89%A590%25-brightgreen)
 [![chrome web store](https://img.shields.io/chrome-web-store/v/dgpflholobnbgomakjbkdmcnfccdjone?label=chrome%20web%20store)](https://chromewebstore.google.com/detail/patchtree/dgpflholobnbgomakjbkdmcnfccdjone)
@@ -87,7 +89,7 @@ list and every screenshot.
 - [CHANGELOG.md](CHANGELOG.md) — what changed in each release.
 - [CONTRIBUTING.md](CONTRIBUTING.md) — building from source, dev setup and conventions.
 - [docs/architecture.md](docs/architecture.md) — how the extension is built.
-- [Code navigation](tools/code-index/) — built-in Go, C/C++, and JavaScript/TypeScript indexing and import of SCIP-derived maps.
+- [Code navigation](tools/code-index/) — start with the visible file and follow definitions across files. Choose **Index all** in Settings for repository-wide references in Go, C/C++ and JavaScript/TypeScript.
 
 ## License
 

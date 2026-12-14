@@ -17,9 +17,9 @@ import { fromBase64, runDedicatedWorker, workerResultURL, type IndexRequest } fr
 chrome.runtime.onMessage.addListener((msg, sender, respond) => {
   if (msg?.type !== "runBundledIndex" || sender.id !== chrome.runtime.id || sender.tab ||
       typeof msg.archive !== "string") return;
-  const { language, repository, revision, chunkCache, buildContext, unitCache } = msg;
+  const { language, repository, revision, chunkCache, buildContext, unitCache, focused, goPackage } = msg;
   const archive = fromBase64(msg.archive);
-  const request: IndexRequest = { language, repository, revision, archive, chunkCache, buildContext, unitCache };
+  const request: IndexRequest = { language, repository, revision, archive, chunkCache, buildContext, unitCache, focused, goPackage };
   const result = runDedicatedWorker(request).catch((error) => ({ error: String(error) }));
   if (language === "clang" && chunkCache) {
     const keepAlive = setInterval(() => {

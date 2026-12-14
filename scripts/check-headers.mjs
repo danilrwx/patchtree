@@ -18,7 +18,7 @@ import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join, extname, basename } from "node:path";
 
 const MARKER = "Licensed under the Apache License, Version 2.0";
-const SKIP_DIRS = new Set(["node_modules", "dist", "build", "vendor", "fonts", "queries", ".git"]);
+const SKIP_DIRS = new Set(["node_modules", "dist", "build", "vendor", "fonts", "queries", ".git", ".gradle", ".kotlin"]);
 const EXTS = new Set([".ts", ".tsx", ".js", ".mjs", ".css", ".html", ".sh"]);
 
 function wanted(path) {

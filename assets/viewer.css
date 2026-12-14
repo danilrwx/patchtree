@@ -14,7 +14,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 */
 
-html.pt-on {
+html.pt-on, html.pt-inbox {
   --pt-ui: "JetBrains Mono", system-ui, -apple-system, "Segoe UI", sans-serif;
   --pt-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
   --pt-bg: #ffffff;
@@ -59,7 +59,7 @@ html.pt-on {
 }
 
 @media (prefers-color-scheme: dark) {
-  html.pt-on {
+  html.pt-on, html.pt-inbox {
     --pt-bg: #0d1117;
     --pt-fg: #e6edf3;
     --pt-muted: #9198a1;
@@ -140,7 +140,7 @@ html.pt-on body {
   grid-area: tree;
   position: sticky;
   top: var(--pt-bar-h, 44px);
-  max-height: calc(100vh - var(--pt-bar-h, 44px) - 8px);
+  height: calc(100vh - var(--pt-bar-h, 44px) - 8px);
   overflow: auto;
   width: 280px;
   min-width: 160px;
@@ -1102,6 +1102,17 @@ html.pt-on {
   padding: 4px 8px;
 }
 
+.pt-filter-dd { position: static; }
+
+.pt-filter-dd.pt-dd-right .pt-dd-menu {
+  max-height: min(60vh, calc(100vh - var(--pt-bar-h, 44px) - 56px));
+  width: 220px;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  overflow-wrap: anywhere;
+}
+
 .pt-filter-dd > summary {
   display: flex;
   align-items: center;
@@ -1433,13 +1444,6 @@ a.pt-desc-title:hover { color: var(--pt-accent) }
   text-decoration: underline;
 }
 
-.pt-mark {
-  width: 16px;
-  text-align: center;
-  user-select: none;
-  vertical-align: top;
-}
-
 .pt-code {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
@@ -1453,9 +1457,9 @@ a.pt-desc-title:hover { color: var(--pt-accent) }
   tab-size: var(--pt-tab, 4);
 }
 
-.pt-add .pt-code, .pt-add .pt-mark { background: var(--pt-add-bg); }
+.pt-add .pt-code { background: var(--pt-add-bg); }
 .pt-add .pt-no { background: var(--pt-add-no-bg); }
-.pt-del .pt-code, .pt-del .pt-mark { background: var(--pt-del-bg); }
+.pt-del .pt-code { background: var(--pt-del-bg); }
 .pt-del .pt-no { background: var(--pt-del-no-bg); }
 
 .pt-word-add { background: var(--pt-word-add); border-radius: 2px; }
@@ -1472,7 +1476,7 @@ html.pt-no-wd :is(.pt-word-add, .pt-word-del):not(.pt-sug *) {
 .pt-del-code { background: var(--pt-del-bg); }
 .pt-del-no { background: var(--pt-del-no-bg); }
 .pt-void { background: var(--pt-header-bg); }
-.pt-split .pt-code { border-left: 1px solid var(--pt-border); }
+.pt-table .pt-code { border-left: 1px solid var(--pt-border); }
 
 /* status text (an API error can be long) is clipped to one line, full text in
    the title, so it never pushes the bar wider than the page */
@@ -1770,23 +1774,15 @@ html.pt-no-wd :is(.pt-word-add, .pt-word-del):not(.pt-sug *) {
   padding: 0 !important;
 }
 
-.pt-sug-table .pt-mark {
-  width: 22px;
-  text-align: center;
-  vertical-align: top;
-  user-select: none;
-}
-
 .pt-sug-table .pt-code {
+  height: 1lh; /* Preserve empty replaced lines without a sign cell. */
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   padding: 0 8px 0 4px !important;
   vertical-align: top;
 }
 
-.pt-sug-table .pt-del .pt-mark,
 .pt-sug-table .pt-del .pt-code { background: var(--pt-del-bg); }
-.pt-sug-table .pt-add .pt-mark,
 .pt-sug-table .pt-add .pt-code { background: var(--pt-add-bg); }
 
 .pt-note-body {
@@ -2503,3 +2499,31 @@ a.pt-state:hover { background: var(--pt-btn-hover) }
   box-shadow: inset 2px 0 var(--pt-accent);
   color: var(--pt-accent);
 }
+
+/* Keep change markers when the display cannot convey the row tint. */
+@media (monochrome), (forced-colors: active) {
+  .pt-add > .pt-code::before, .pt-add-code::before { content: "+ "; }
+  .pt-del > .pt-code::before, .pt-del-code::before { content: "− "; }
+}
+
+.pt-finish { order: 10; margin: 14px 0; }
+.pt-finish #pt-review summary { cursor:pointer; padding: 11px; text-align:center; border-radius:8px; }
+.pt-finish .pt-review-panel { position:static; width:100%; box-sizing:border-box; box-shadow:none; margin-top:8px; }
+.pt-finish .pt-pending { max-height: 28vh; overflow:auto; overflow-wrap:anywhere; }
+
+.pt-file.pt-other-file {display:none!important}
+.pt-file[data-changed-since-review] .pt-path::after {content:"Changed";font-size:.85em;color:var(--pt-accent);margin-inline:6px}
+.pt-gray #pt-root, .pt-ink #pt-root {filter:grayscale(1)}
+.pt-ink #pt-main, .pt-ink .pt-file {
+  --pt-add-bg:transparent;--pt-del-bg:transparent;--pt-add-no-bg:transparent;--pt-del-no-bg:transparent;
+}
+:is(.pt-gray,.pt-ink) :is(.pt-add > .pt-code,.pt-add-code)::before {content:"+ ";font-weight:bold}
+:is(.pt-gray,.pt-ink) :is(.pt-del > .pt-code,.pt-del-code)::before {content:"− ";font-weight:bold}
+.pt-weight .pt-code span,.pt-ink .pt-code span {color:inherit}
+.pt-weight .pt-code :is(.pt-keyword,.pt-type,.pt-function,.pt-class,.pt-tag) {font-weight:700}
+.pt-weight .pt-code .pt-comment {opacity:.72;font-style:var(--pt-comment-style)}
+.pt-local p,.pt-review-panel .pt-pending p {white-space:pre-wrap;overflow-wrap:anywhere;padding-block:6px;border-bottom:1px solid var(--pt-border)}
+.pt-local button,.pt-review-panel .pt-pending button {margin-left:6px}
+#pt-bar .pt-review-panel {max-height:calc(100vh - 90px);overflow:auto}
+
+.pt-reactions{display:inline-flex;gap:4px;flex-wrap:wrap;align-items:center}.pt-reactions button{font:inherit;font-size:13px;border:1px solid var(--pt-border,#8886);background:none;color:inherit;border-radius:12px;padding:2px 6px;cursor:pointer}.pt-reactions button[aria-pressed=true]{border-color:currentColor;font-weight:bold}

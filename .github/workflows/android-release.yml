@@ -1,0 +1,77 @@
+name: Android release
+on:
+  workflow_dispatch:
+    inputs:
+      version_name:
+        description: versionName, e.g. 0.1.0
+        required: true
+      version_code:
+        description: Positive versionCode, greater than the previous release
+        required: true
+permissions:
+  contents: write
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    env:
+      PATCHTREE_GITHUB_CLIENT_ID: ${{ vars.PATCHTREE_GITHUB_CLIENT_ID }}
+      PATCHTREE_ANDROID_VERSION_NAME: ${{ inputs.version_name }}
+      PATCHTREE_ANDROID_VERSION_CODE: ${{ inputs.version_code }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: tools/code-index/go.mod
+          cache: false
+      - run: cd tools/code-index && go test ./...
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - uses: actions/cache@v4
+        with:
+          path: build/indexers
+          key: android-index-${{ hashFiles('scripts/build-indexers.sh', 'tools/clang-index/**') }}
+        id: indexers
+      - if: steps.indexers.outputs.cache-hit != 'true'
+        run: ./scripts/build-indexers.sh
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+      - run: sdkmanager --install "platforms;android-35" "build-tools;35.0.0" "ndk;27.2.12479018"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Test and assemble
+        run: |
+          [[ "$PATCHTREE_ANDROID_VERSION_NAME" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          [[ "$PATCHTREE_ANDROID_VERSION_CODE" =~ ^[1-9][0-9]*$ ]]
+          cd android && ./gradlew testDebugUnitTest assembleRelease
+      - name: Sign and verify the APK
+        env:
+          STORE: ${{ secrets.PATCHTREE_ANDROID_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.PATCHTREE_ANDROID_STORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.PATCHTREE_ANDROID_KEY_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.PATCHTREE_ANDROID_KEY_ALIAS }}
+          CERT: ${{ vars.PATCHTREE_ANDROID_CERT_SHA256 }}
+        run: |
+          set -euo pipefail
+          mkdir dist
+          trap 'rm -f "$RUNNER_TEMP/release.jks"' EXIT
+          printf '%s' "$STORE" | base64 -d > "$RUNNER_TEMP/release.jks"
+          signer="$ANDROID_HOME/build-tools/35.0.0/apksigner"
+          "$signer" sign --ks "$RUNNER_TEMP/release.jks" --ks-key-alias "$KEY_ALIAS" \
+            --ks-pass env:STORE_PASSWORD --key-pass env:KEY_PASSWORD \
+            --out dist/patchtree.apk android/build/outputs/apk/release/patchtree-release-unsigned.apk
+          test -n "$CERT"
+          "$signer" verify --print-certs dist/patchtree.apk | grep -Fx "Signer #1 certificate SHA-256 digest: $CERT"
+          (cd dist && sha256sum patchtree.apk > sha256sums.txt)
+      - name: Publish the signed APK and checksum
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "android-v$PATCHTREE_ANDROID_VERSION_NAME" dist/patchtree.apk dist/sha256sums.txt \
+            --target "$GITHUB_SHA" --latest=false --title "patchtree Android $PATCHTREE_ANDROID_VERSION_NAME" --generate-notes

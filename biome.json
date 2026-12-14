@@ -9,6 +9,9 @@
 			"!assets/themes.json",
 			"!dist",
 			"!build",
+			"!android/build",
+			"!android/.gradle",
+			"!android/.kotlin",
 			"!node_modules",
 			"!package-lock.json",
 			"!test-results"

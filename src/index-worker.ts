@@ -14,12 +14,11 @@
 
 // @ts-expect-error — the Go runtime is copied from the pinned toolchain at build time.
 import "./assets/code-index/wasm_exec.js";
-import type TS from "typescript-compiler-api";
-import { indexClang, scanClang, type ClangFactory, type Occurrence } from "./clang-index";
+import { analyze, asset, clangInputs, readAsset, sourceSnapshot } from "./index-engine";
+import { scanClang, type Occurrence } from "./clang-index";
 import { clangUnitCache, goUnitCache } from "./index-unit-cache";
 import { NavigationMap } from "./navigation-map";
 import { readSnapshot } from "./snapshot";
-import { indexTypeScript } from "./typescript-index";
 import { shardURL, sourceDirectory, symbolKey, workerProgressURL, type IndexManifest, type IndexProgress, type IndexPayload, type IndexReply, type IndexRequest } from "./index-runner";
 
 type GoCacheCallbacks = {
@@ -33,51 +32,30 @@ type Go = {
 };
 const runtime = globalThis as typeof globalThis & {
   Go: new () => Go;
+  codeIndexPackage(data: Uint8Array, path: string, zip: boolean): string;
+  codeIndexFile(input: string): string;
   codeIndexGoArchive(repository: string, revision: string, archive: Uint8Array,
     emit?: (json: string, id: string, key: string, diagnostics: string) => Promise<void>,
     cache?: GoCacheCallbacks): string | Promise<string>;
 };
-const directory = new URL("assets/code-index/", self.location.href);
-const asset = (path: string) => new URL(path, directory).href;
 const maxResultBytes = 128 * 1024 * 1024;
 
-async function readAsset(path: string) {
-  const response = await fetch(asset(path));
-  if (!response.ok) throw new Error(`Bundled indexer asset is unavailable: ${path}`);
-  return new Uint8Array(await response.arrayBuffer());
-}
-
-async function build({ language, repository, revision, archive }: IndexRequest) {
+async function build({ language, repository, revision, archive, focused, goPackage }: IndexRequest) {
+  const input = focused ? JSON.parse(new TextDecoder().decode(archive)) as {sources: Record<string, string>} : undefined;
   if (language === "go") {
     const go = new runtime.Go();
     const { instance } = await WebAssembly.instantiate(await readAsset("code-index.wasm"), go.importObject);
     void go.run(instance);
     if (!runtime.codeIndexGoArchive) throw new Error("Go indexer failed to initialize");
-    const text = await runtime.codeIndexGoArchive(repository, revision, archive);
+    if (goPackage) return runtime.codeIndexPackage(archive, goPackage.path, goPackage.zip);
+    const text = input ? runtime.codeIndexFile(JSON.stringify({ ...input, repository, revision }))
+      : await runtime.codeIndexGoArchive(repository, revision, archive);
     if (typeof text !== "string") throw new Error("Go Wasm stopped before returning an index");
     if (text.startsWith('{"error":')) throw new Error(JSON.parse(text).error);
     return text;
   }
-  const snapshot = readSnapshot(archive);
-  if (language === "typescript") {
-    const [{ default: ts }, files, libraries] = await Promise.all([
-      import(asset("typescript.js")) as Promise<{ default: typeof TS }>,
-      snapshot,
-      readAsset("typescript-libs.tar.gz").then((bytes) => readSnapshot(bytes, false)),
-    ]);
-    return indexTypeScript(ts, files, libraries).serialize(repository, revision);
-  }
-  const [factory, files, headers] = await clangInputs(snapshot);
-  return (await indexClang(factory, asset, files, headers)).serialize(repository, revision);
-}
-
-async function clangInputs(snapshot: ReturnType<typeof readSnapshot>) {
-  const [{ default: factory }, files, headers] = await Promise.all([
-    import(asset("patchtree-clang.js")) as Promise<{ default: ClangFactory }>,
-    snapshot,
-    readAsset("clang-headers.tar.gz").then((bytes) => readSnapshot(bytes, false)),
-  ]);
-  return [factory, files, headers] as const;
+  const files = input ? Promise.resolve(sourceSnapshot(input.sources)) : readSnapshot(archive);
+  return (await analyze(language, files)).serialize(repository, revision);
 }
 
 type IndexShard = Record<string, Record<string, { spans: { targets: { path: string; line: number; column: number }[] }[] }>>;

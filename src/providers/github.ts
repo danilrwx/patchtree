@@ -12,6 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+import { latestVotes } from "../approvals";
 import type { Provider, Note, Refs, SuggestionApply } from "../types";
 import { tokenFor, throwIfBad, cachedFetch, imageDataUrl, blobLinks } from "./shared";
 
@@ -74,6 +75,7 @@ export function github(owner: string, repo: string, num: string, commit = false)
     id: c.id,
     kind,
     author: c.user?.login || "?",
+    bot:c.user?.type==="Bot" || c.user?.login?.endsWith("[bot]"),
     authorId: c.user?.id,
     createdAt: c.created_at,
     body: c.body || "",
@@ -82,7 +84,7 @@ export function github(owner: string, repo: string, num: string, commit = false)
   });
 
   // REST fallback used when there is no token (GraphQL needs auth); read-only
-  async function threadsRest(): Promise<any[]> {
+  async function threadsRest(includeOutdated: boolean): Promise<any[]> {
     const cs = await apiPaged(`${base}/pulls/${num}/comments?`);
     const roots = new Map<any, any[]>();
     for (const c of cs) {
@@ -93,14 +95,15 @@ export function github(owner: string, repo: string, num: string, commit = false)
     const out = [];
     for (const [rootId, list] of roots) {
       const c0 = list[0];
-      if (c0.line == null) continue;
+      if (c0.line == null && !includeOutdated) continue;
       out.push({
         id: rootId,
         replyToId: rootId,
         general: false,
         resolvable: false,
         resolved: false,
-        pos: {
+        outdated: c0.line == null ? { path: c0.path, line: c0.original_line } : undefined,
+        pos: c0.line == null ? null : {
           path: c0.path,
           oldPath: c0.path,
           side: c0.side === "LEFT" ? "old" : "new",
@@ -117,10 +120,10 @@ export function github(owner: string, repo: string, num: string, commit = false)
   const THREADS_GQL = `query($owner:String!,$repo:String!,$num:Int!){
     repository(owner:$owner,name:$repo){ pullRequest(number:$num){
       reviewThreads(first:100){ nodes{
-        id isResolved path line startLine diffSide
+        id isResolved path line originalLine startLine diffSide
         comments(first:100){ nodes{
           databaseId body createdAt
-          author{ login ... on User { databaseId } }
+          author{ __typename login ... on User { databaseId } }
         }}
       }}
     }}}`;
@@ -149,7 +152,14 @@ export function github(owner: string, repo: string, num: string, commit = false)
     init: async () => {
       P.token = await tokenFor("github.com");
     },
-    me: () => api("/user").then((u) => ({ id: u.id, name: u.login })),
+    me: () => api("/user").then((u) => ({ id: u.id, name: u.login,login:u.login })),
+    react: async(note,emoji,remove)=>{
+      const path=base+(note.kind==="issue"?"/issues":"/pulls")+"/comments/"+note.id+"/reactions";
+      const names:Record<string,string>={thumbsup:"+1",thumbsdown:"-1",tada:"hooray",laughing:"laugh"};
+      if(remove)await api(path+"/"+remove,{method:"DELETE"});
+      else if(emoji)await api(path,{method:"POST",body:JSON.stringify({content:names[emoji]??emoji})});
+      return (await apiPaged(path+"?")).map(r=>({id:r.id,user:r.user?.id,emoji:Object.keys(names).find(k=>names[k]===r.content)??r.content}));
+    },
     info: async () => {
       const pr = await api(`${base}/pulls/${num}`);
       // Actions report through check-runs while older CI uses commit statuses;
@@ -197,14 +207,14 @@ export function github(owner: string, repo: string, num: string, commit = false)
         conflicts: pr.mergeable === false,
       };
     },
-    threads: async () => {
+    threads: async (includeOutdated = false, events = false) => {
       const out: any[] = [];
       if (P.token) {
         try {
           const d = await graphql(THREADS_GQL, { owner, repo, num: +num });
           for (const th of d.repository.pullRequest.reviewThreads.nodes) {
             const comments = th.comments.nodes;
-            if (!comments.length || th.line == null) continue;
+            if (!comments.length || (!includeOutdated && th.line == null)) continue;
             const side = th.diffSide === "LEFT" ? "old" : "new";
             out.push({
               id: th.id,
@@ -212,7 +222,8 @@ export function github(owner: string, repo: string, num: string, commit = false)
               general: false,
               resolvable: true,
               resolved: th.isResolved,
-              pos: {
+              outdated: th.line == null ? { path: th.path, line: th.originalLine } : undefined,
+              pos: th.line == null ? null : {
                 path: th.path,
                 oldPath: th.path,
                 side,
@@ -226,6 +237,7 @@ export function github(owner: string, repo: string, num: string, commit = false)
                 id: c.databaseId,
                 kind: "line",
                 author: c.author?.login || "?",
+                bot:c.author?.__typename==="Bot" || c.author?.login?.endsWith("[bot]"),
                 authorId: c.author?.databaseId,
                 createdAt: c.createdAt,
                 body: c.body || "",
@@ -235,10 +247,20 @@ export function github(owner: string, repo: string, num: string, commit = false)
             });
           }
         } catch {
-          out.push(...(await threadsRest()));
+          out.push(...(await threadsRest(includeOutdated)));
         }
       } else {
-        out.push(...(await threadsRest()));
+        out.push(...(await threadsRest(includeOutdated)));
+      }
+      if (events) {
+        const history = await apiPaged(`${base}/issues/${num}/events?`).catch(() => []);
+        for (const e of history) {
+          const detail = e.assignee?.login || e.requested_reviewer?.login || e.requested_team?.name ||
+            e.label?.name || e.milestone?.title || e.rename?.to || e.commit_id?.slice(0, 8);
+          out.push({ id: "event:" + e.id, event: true, general: true, resolvable: false,
+            resolved: false, pos: null, notes: [noteN({ ...e, user: e.actor,
+              body: [e.event?.replaceAll("_", " "), detail].filter(Boolean).join(" · ") }, "issue")] });
+        }
       }
       const ics = await apiPaged(`${base}/issues/${num}/comments?`);
       if (ics.length)
@@ -311,12 +333,12 @@ export function github(owner: string, repo: string, num: string, commit = false)
     review: async ({ body, action }) => {
       if (action === "unapprove") {
         const mine = await myReviews();
-        const approved = mine.filter((r) => r.state === "APPROVED").pop();
-        if (approved)
-          await api(`${base}/pulls/${num}/reviews/${approved.id}/dismissals`, {
-            method: "PUT",
-            body: JSON.stringify({ message: body || "dismissed" }),
-          });
+        const approved = latestVotes(mine).find(r => r.state === "APPROVED");
+        if (!approved) throw new Error("No active approval to revoke.");
+        await api(`${base}/pulls/${num}/reviews/${approved.id}/dismissals`, {
+          method: "PUT",
+          body: JSON.stringify({ message: body || "dismissed" }),
+        });
         return;
       }
       const event =
@@ -324,7 +346,7 @@ export function github(owner: string, repo: string, num: string, commit = false)
       if (event === "COMMENT" && !body) return;
       await api(`${base}/pulls/${num}/reviews`, {
         method: "POST",
-        body: JSON.stringify({ body: body || "", event }),
+        body: JSON.stringify({ body: body || "", event, commit_id: refs?.headSha }),
       });
     },
     approvedByMe: async () => {
@@ -374,6 +396,12 @@ export function github(owner: string, repo: string, num: string, commit = false)
       return reply.diff;
     },
     rawDiff: (format) => api(`${base}/${commit ? "commits" : "pulls"}/${num}`, {}, `application/vnd.github.${format}`),
+    packageFiles: async (directory) => {
+      const project = refs?.sourceProject || `${owner}/${repo}`;
+      const dir = directory.split("/").map(encodeURIComponent).join("/");
+      const rows = await api(`/repos/${project}/contents/${dir}?ref=${refs?.headSha || "HEAD"}`);
+      return rows.filter((row: { type: string }) => row.type === "file").map((row: { path: string }) => row.path);
+    },
     fetchFile: (path) => cachedFetch(fileCache, path, async () => {
       const project = refs?.sourceProject || `${owner}/${repo}`;
       const file = path.split("/").map(encodeURIComponent).join("/");

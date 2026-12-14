@@ -12,7 +12,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-.PHONY: all deps vendor queries fonts themes build indexers node_modules typecheck lint hooks zip zip-firefox check test coverage e2e changelog clean
+.PHONY: all deps vendor queries fonts themes build indexers node_modules typecheck lint hooks zip zip-firefox check test coverage e2e e2e-firefox changelog clean
 
 all: build
 
@@ -64,6 +64,9 @@ check:
 test: check lint typecheck
 	node test/run.mjs
 	node test/providers.mjs
+	node test/file-index.mjs
+	node test/gitlab-viewed.mjs
+	node test/requests.mjs
 	go test -C tools/code-index ./...
 
 # unit-test coverage of the logic core (diff/hljs/providers), remapped to
@@ -82,6 +85,9 @@ coverage:
 # First run needs: npx playwright install chromium
 e2e: build
 	npx playwright test
+
+e2e-firefox: zip-firefox
+	PT_FIREFOX=1 npx playwright test local.spec.ts grammars.spec.ts hljs.spec.ts markdown.spec.ts
 
 # archives go under build/ so the repo root stays clean
 index_assets := code-index.wasm wasm_exec.js patchtree-clang.wasm patchtree-clang.js clang-headers.tar.gz typescript.js typescript-libs.tar.gz \
