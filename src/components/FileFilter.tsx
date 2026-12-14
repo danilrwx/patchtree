@@ -46,7 +46,7 @@ export function FileFilter() {
       <div class="pt-dd-menu">
         <label class="pt-filter-row">
           <input type="checkbox" checked={onlyChanged()} onChange={e=>setOnlyChanged(e.currentTarget.checked)} />
-          <span>Изменились после просмотра · {changedFiles().size}</span>
+          <span>Changed since viewed · {changedFiles().size}</span>
         </label>
         <div class="pt-filter-head">File extensions</div>
         <For each={exts()}>

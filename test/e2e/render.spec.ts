@@ -153,7 +153,7 @@ test("only changed files lose viewed state after a push",async({context,page})=>
   await page.reload();
   await expect(page.locator("section[data-changed-since-review]")).toHaveCount(1);
   await page.locator(".pt-filter-dd > summary").click();
-  await page.getByLabel(/Изменились после просмотра/).check();
+  await page.getByLabel(/Changed since viewed/).check();
   await expect(page.locator("#pt-tree-list .pt-tree-file:visible")).toHaveCount(1);
   await expect(page.locator('section.pt-file label.pt-viewed:not(.pt-fullfile) input:checked')).toHaveCount(1);
 });
@@ -162,7 +162,7 @@ test("one file mode follows keyboard navigation",async({context,page})=>{
   await mockGithub(context);
   await page.goto(DIFF_URL);
   await page.locator("#pt-settings > summary").click();
-  await page.getByText("По одному файлу",{exact:true}).locator("..").locator("input").check();
+  await page.getByText("One file at a time",{exact:true}).locator("..").locator("input").check();
   await page.keyboard.press("Escape");
   const visible=page.locator("section.pt-file:visible");
   await expect(visible).toHaveCount(1);

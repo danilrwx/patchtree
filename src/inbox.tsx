@@ -15,16 +15,17 @@
 import { createEffect, createSignal, For, onCleanup, onMount, Show } from "solid-js";
 import { keep, recover, reviewKey } from "./offline";
 import type { Thread } from "./types";
-import { Age, Avatar, Counts, type Detail, Icon, Overview, PipelineStatus } from "./inbox-detail";
+import { Age, Avatar, Counts, type Detail, Icon, PipelineStatus } from "./inbox-ui";
+import { Overview } from "./inbox-detail";
 import { render } from "solid-js/web";
 import { connect, permission, type Route, type Tab, type ListPage, type Stats } from "./inbox-api";
 import { oauthOrigin } from "./oauth";
 import { readTokens } from "./providers/shared";
 import { parseRequest, rememberRequest, type RequestRef } from "./requests";
 
-const tabs: Tab[] = ["На ревью", "Мои", "Проекты", "Недавние"];
+const tabs: Tab[] = ["Review requested", "Mine", "Projects", "Recent"];
 const start = (tab: Tab): Route => ({ tab, query: "", page: 1 });
-const tabIcons = { "На ревью": "review", Мои: "mine", Проекты: "folder", Недавние: "history" } as const;
+const tabIcons = { "Review requested": "review", Mine: "mine", Projects: "folder", Recent: "history" } as const;
 
 function ProjectStar(props: { host: string; repo: string }) {
   const [active, setActive] = createSignal<boolean>();
@@ -45,7 +46,7 @@ function ProjectStar(props: { host: string; repo: string }) {
         setActive(!state);
       }
     } catch (e) {
-      fail(e instanceof Error ? e.message : "Не удалось обновить избранное");
+      fail(e instanceof Error ? e.message : "Could not update starred projects");
     } finally {
       working(false);
     }
@@ -53,10 +54,10 @@ function ProjectStar(props: { host: string; repo: string }) {
   onMount(update);
   const label = () =>
     active() === undefined
-      ? "Проверить избранное"
+      ? "Check star status"
       : active()
-        ? "Убрать из избранного"
-        : "Добавить в избранное";
+        ? "Unstar project"
+        : "Star project";
   return (
     <>
       <button
@@ -182,7 +183,7 @@ function Inbox() {
         });
     }
     async function load() {
-      if (r.tab === "Недавние" && !r.request) {
+      if (r.tab === "Recent" && !r.request) {
         const key = "recentRequests:" + h;
         const recent: RequestRef[] = ((await chrome.storage.local.get(key))[key] as RequestRef[]) ?? [];
         const rows = recent.filter(
@@ -202,7 +203,7 @@ function Inbox() {
       }
       const api = await connect(h, abort.signal);
       if (r.request) {
-        if (r.request.host !== h) throw new Error("Выберите сервер " + r.request.host);
+        if (r.request.host !== h) throw new Error("Select server " + r.request.host);
         const item = await api.detail(r.request);
         if (abort.signal.aborted) return;
         setDetail(item);
@@ -255,7 +256,7 @@ function Inbox() {
         }
         if (!abort.signal.aborted)
           setError(
-            e.message === "Failed to fetch" ? "Нет связи с сервером. Проверьте сеть и VPN." : e.message,
+            e.message === "Failed to fetch" ? "Server unreachable. Check the network and VPN." : e.message,
           );
       })
       .finally(() => {
@@ -266,12 +267,12 @@ function Inbox() {
   const back = () => history.back();
   const sub = () => !!route().request || !!route().repo;
   const title = () =>
-    route().request ? "Обзор " + symbol() + route().request?.number : route().repo || "Входящие";
+    route().request ? "Overview " + symbol() + route().request?.number : route().repo || "Inbox";
   return (
     <>
       <header>
         <Show when={sub()} fallback={<img alt="Patchtree" src="assets/icons/icon48.png" width="30" />}>
-          <button type="button" class="icon" aria-label="Назад" onClick={back}>
+          <button type="button" class="icon" aria-label="Back" onClick={back}>
             ←
           </button>
         </Show>
@@ -287,8 +288,8 @@ function Inbox() {
             <a
               class="openDiff"
               href={request().url + ".diff"}
-              title="Дифф в новой вкладке"
-              aria-label="Дифф в новой вкладке"
+              title="Open diff in new tab"
+              aria-label="Open diff in new tab"
               target="_blank"
               rel="noreferrer"
             >
@@ -297,18 +298,18 @@ function Inbox() {
           )}
         </Show>
         <Show when={hosts().length}>
-          <select aria-label="Сервер" onChange={(e) => choose(e.currentTarget.value)}>
+          <select aria-label="Server" onChange={(e) => choose(e.currentTarget.value)}>
             <For each={hosts()}>{(h) => <option selected={host() === h}>{h}</option>}</For>
           </select>
         </Show>
-        <button type="button" class="icon" aria-label="Обновить" title="Обновить" onClick={reload}>
+        <button type="button" class="icon" aria-label="Refresh" title="Refresh" onClick={reload}>
           ↻
         </button>
         <button
           type="button"
           class="icon"
-          aria-label="Подключения"
-          title="Подключения"
+          aria-label="Accounts"
+          title="Accounts"
           onClick={() => setLogin(!login())}
         >
           ＋
@@ -340,20 +341,20 @@ function Inbox() {
               await accounts();
               setLogin(false);
             } catch {
-              setError("Проверьте адрес сервера и разрешения.");
+              setError("Check server URL and permissions.");
             }
           }}
         >
-          <h2>Подключить GitLab или GitHub</h2>
-          <input required name="host" aria-label="Адрес сервера" placeholder="gitlab.com или github.com" />
+          <h2>Connect GitLab or GitHub</h2>
+          <input required name="host" aria-label="Server URL" placeholder="gitlab.com or github.com" />
           <input
             type="password"
             name="token"
             autocomplete="off"
-            placeholder="Токен доступа или оставьте пустым для OAuth"
+            placeholder="Access token or leave blank for OAuth"
           />
           <button type="submit" class="primary">
-            Подключить
+            Connect
           </button>
         </form>
       </Show>
@@ -378,13 +379,13 @@ function Inbox() {
                 <input
                   ref={search}
                   type="search"
-                  aria-label="Поиск"
+                  aria-label="Search"
                   placeholder={
                     route().repo
-                      ? "Поиск по названию или номеру " + symbol() + "123"
-                      : route().tab === "Проекты" && !route().repo
-                        ? "Поиск проектов"
-                        : "Поиск запросов"
+                      ? "Search by title or number " + symbol() + "123"
+                      : route().tab === "Projects" && !route().repo
+                        ? "Search projects"
+                        : "Search requests"
                   }
                   value={route().query}
                   onInput={() => {
@@ -399,8 +400,8 @@ function Inbox() {
             </Show>
             <Show when={grant()}>
               <section class="card">
-                <h2>Доступ к {host()}</h2>
-                <p>Разрешите Patchtree загружать запросы и проекты с этого сервера.</p>
+                <h2>Access to {host()}</h2>
+                <p>Allow Patchtree load requests and projects from this server.</p>
                 <button
                   type="button"
                   class="primary"
@@ -408,24 +409,24 @@ function Inbox() {
                     if (await chrome.permissions.request(permission(host()))) reload();
                   }}
                 >
-                  Разрешить доступ
+                  Allow access
                 </button>
               </section>
             </Show>
-            <div role="status">{loading() ? "Загрузка…" : error()}</div>
+            <div role="status">{loading() ? "Loading…" : error()}</div>
             <Show when={!loading() && !error() && !grant() && !route().request}>
               <For
                 each={list().rows}
                 fallback={
                   <p class="empty">
-                    {route().tab === "Недавние"
-                      ? "Здесь появятся открытые запросы"
-                      : route().tab === "Проекты" &&
+                    {route().tab === "Recent"
+                      ? "Open requests will appear here"
+                      : route().tab === "Projects" &&
                           !route().repo &&
                           !route().query.trim() &&
                           route().page === 1
-                        ? "В избранном пока пусто. Найдите проект через поиск."
-                        : "Ничего не найдено"}
+                        ? "No starred projects yet. Search for a project."
+                        : "No results"}
                   </p>
                 }
               >
@@ -457,7 +458,7 @@ function Inbox() {
                         <small class="metrics">
                           <Show when={row.draft}>
                             <span class="state" data-draft="true">
-                              Черновик
+                              Draft
                             </span>
                           </Show>
                           <Show when={totals()[row.url]}>
@@ -477,7 +478,7 @@ function Inbox() {
                       class="row"
                       onClick={() =>
                         navigate({
-                          ...start("Проекты"),
+                          ...start("Projects"),
                           repo: row.name,
                         })
                       }
@@ -499,7 +500,7 @@ function Inbox() {
                     disabled={route().page === 1}
                     onClick={() => navigate({ ...route(), page: route().page - 1 }, true)}
                   >
-                    ← Назад
+                    ← Back
                   </button>
                   <span>{route().page}</span>
                   <button
@@ -507,7 +508,7 @@ function Inbox() {
                     disabled={!list().more}
                     onClick={() => navigate({ ...route(), page: route().page + 1 }, true)}
                   >
-                    Далее →
+                    Next →
                   </button>
                 </footer>
               </Show>
@@ -516,12 +517,12 @@ function Inbox() {
           <Show when={snapshot()} keyed>
             {(s) => (
               <article class="offlineReview">
-                <strong>Без сети · Только чтение · {s.sha.slice(0, 8)}</strong>
+                <strong>Offline · Read only · {s.sha.slice(0, 8)}</strong>
                 <h2>{s.title}</h2>
                 <p>{s.description}</p>
                 <Show when={s.diff}>
                   <details>
-                    <summary>Дифф</summary>
+                    <summary>Diff</summary>
                     <pre>{s.diff}</pre>
                   </details>
                 </Show>

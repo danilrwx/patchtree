@@ -1,8 +1,8 @@
 # Review screens
 
 Both clients start with a full-width request list. Select a request to open its overview.
-Use **Описание**, **Коммиты** and **Дифф** to switch views. Discussions appear below CI in **Описание**, ordered by their first message.
-Both overviews include GitLab system notes or GitHub issue events. **События** hides them without affecting discussion counts.
+Use **Description**, **Commits** and **Diff** to switch views. Discussions appear below CI in **Description**, ordered by their first message.
+Both overviews include GitLab system notes or GitHub issue events. **Events** hides them without affecting discussion counts.
 The comment count includes individual messages. The unresolved count only includes
 threads that can be resolved and remain open.
 

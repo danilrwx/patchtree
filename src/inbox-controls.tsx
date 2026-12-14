@@ -14,20 +14,16 @@
 
 import { createEffect, createSignal, For, onCleanup, Show } from "solid-js";
 import { connect } from "./inbox-api";
-import { Avatar, type Detail, PipelineStatus } from "./inbox-detail";
+import { Avatar, type Detail } from "./inbox-ui";
 import {
   type Milestone,
-  type Run,
-  type Job,
   type Member,
-  jobCommand,
-  runCommand,
   reviewersOf,
 } from "./inbox-actions";
 
-function message(error: unknown) {
+export function message(error: unknown) {
   return error instanceof TypeError
-    ? "Ответ не получен. Проверьте состояние на сервере."
+    ? "No response. Check status on the server."
     : String((error as Error).message);
 }
 export function Reviewers(props: { item: Detail }) {
@@ -56,7 +52,7 @@ export function Reviewers(props: { item: Detail }) {
           (u) => u.username !== item.ref.author && !users().some((old) => old.id === u.id),
         );
         setResults(rows);
-        if (!rows.length) setError("Нет подходящих участников");
+        if (!rows.length) setError("No matching members");
       } catch (e) {
         if (!c.signal.aborted) setError(message(e));
       }
@@ -85,8 +81,8 @@ export function Reviewers(props: { item: Detail }) {
   return (
     <>
       <div class="people">
-        <strong>Ревьюеры</strong>
-        <For each={users()} fallback={<span>Не назначены</span>}>
+        <strong>Reviewers</strong>
+        <For each={users()} fallback={<span>None</span>}>
           {(u) => (
             <span>
               <Avatar name={u.username} />@{u.username}
@@ -103,7 +99,7 @@ export function Reviewers(props: { item: Detail }) {
               toggle(!open());
             }}
           >
-            {open() ? "Закрыть" : "Изменить"}
+            {open() ? "Close" : "Edit"}
           </button>
         </Show>
       </div>
@@ -114,15 +110,15 @@ export function Reviewers(props: { item: Detail }) {
             fallback={
               <>
                 <p>
-                  {pending()?.add ? "Назначить" : "Снять"} @{pending()?.user.username} · {item.ref.repo}{" "}
+                  {pending()?.add ? "Assign" : "Remove"} @{pending()?.user.username} · {item.ref.repo}{" "}
                   {gh ? "#" : "!"}
                   {item.ref.number}?
                 </p>
                 <button type="button" disabled={busy()} onClick={() => ask(undefined)}>
-                  Отмена
+                  Cancel
                 </button>
                 <button type="button" disabled={busy()} class="primary" onClick={submit}>
-                  Подтвердить
+                  Confirm
                 </button>
               </>
             }
@@ -132,7 +128,7 @@ export function Reviewers(props: { item: Detail }) {
                 <div class="manageRow">
                   @{user.username}
                   <button type="button" onClick={() => ask({ user, add: false })}>
-                    Снять
+                    Remove
                   </button>
                 </div>
               )}
@@ -140,7 +136,7 @@ export function Reviewers(props: { item: Detail }) {
             <input
               type="search"
               value={query()}
-              placeholder={gh ? "Точный логин GitHub" : "Имя или логин участника"}
+              placeholder={gh ? "Exact GitHub username" : "Member name or username"}
               onInput={(e) => search(e.currentTarget.value)}
             />
             <For each={results()}>
@@ -148,7 +144,7 @@ export function Reviewers(props: { item: Detail }) {
                 <div class="manageRow">
                   @{user.username} {user.name}
                   <button type="button" onClick={() => ask({ user, add: true })}>
-                    Назначить
+                    Assign
                   </button>
                 </div>
               )}
@@ -158,266 +154,6 @@ export function Reviewers(props: { item: Detail }) {
         </section>
       </Show>
     </>
-  );
-}
-
-const label: Record<string, string> = { play: "Запустить", retry: "Повторить", cancel: "Остановить" };
-export function Pipelines(props: { item: Detail; stage?: string; close: () => void }) {
-  const item = props.item;
-  const [page, setPage] = createSignal(1);
-  const github = item.ref.host === "github.com";
-  const [log, openLog] = createSignal<Job>();
-  const [text, output] = createSignal("");
-  createEffect(() => {
-    const job = log();
-    if (!job) return;
-    const controller = new AbortController();
-    onCleanup(() => controller.abort());
-    output("Загрузка…");
-    void connect(item.ref.host, controller.signal)
-      .then((api) => api.trace(item.ref, job.id))
-      .then((value) => {
-        if (!controller.signal.aborted) output(value);
-      })
-      .catch((e) => {
-        if (!controller.signal.aborted) output(message(e));
-      });
-  });
-  const [history, setHistory] = createSignal(false);
-  const [runs, setRuns] = createSignal<Run[]>([]);
-  const [run, select] = createSignal<Run>();
-  const [jobs, setJobs] = createSignal<Job[]>([]);
-  const [filter, setFilter] = createSignal(props.stage ?? "");
-  createEffect(() => setFilter(props.stage ?? ""));
-  const [busy, working] = createSignal(false);
-  const [error, setError] = createSignal("");
-  const [revision, reload] = createSignal(0);
-  const [pending, ask] = createSignal<{ action: string; run?: Run; job?: Job }>();
-  const api = async (signal: AbortSignal) => (await connect(item.ref.host, signal)).actions(item);
-  createEffect(() => {
-    revision();
-    const n = page(),
-      target = run(),
-      list = history();
-    const c = new AbortController();
-    onCleanup(() => c.abort());
-    working(true);
-    setError("");
-    setJobs([]);
-    (async () => {
-      const tools = await api(c.signal);
-      const data = await tools.pipelines(n);
-      if (c.signal.aborted) return;
-      setRuns(data);
-      if (list) return;
-      const chosen = data.find((r) => r.id === (target?.id ?? item.head_pipeline?.id)) ?? data[0];
-      if (!chosen) return;
-      const rows = await tools.jobs(chosen);
-      if (c.signal.aborted) return;
-      setJobs(rows);
-    })()
-      .catch((e) => {
-        if (!c.signal.aborted) setError(message(e));
-      })
-      .finally(() => {
-        if (!c.signal.aborted) working(false);
-      });
-  });
-  const active = () => runs().find((r) => r.id === (run()?.id ?? item.head_pipeline?.id)) ?? runs()[0];
-  async function confirm() {
-    const op = pending();
-    if (!op || busy()) return;
-    working(true);
-    setError("");
-    try {
-      const tools = await api(new AbortController().signal);
-      if (op.run) await tools.change(page(), op.run, op.job);
-      else await tools.start();
-      ask(undefined);
-      if (!op.run) {
-        setPage(1);
-        setHistory(true);
-      }
-      reload((v) => v + 1);
-    } catch (e) {
-      setError(message(e));
-      working(false);
-    }
-  }
-  return (
-    <section class="manage">
-      <div class="manageRow">
-        <strong>CI {history() ? "· Запуски" : active() ? "#" + active().id : ""}</strong>
-        <button type="button" disabled={busy()} onClick={() => reload((v) => v + 1)}>
-          Обновить
-        </button>
-        <button type="button" disabled={busy()} onClick={props.close}>
-          Закрыть
-        </button>
-      </div>
-      {error() && <p role="alert">{error()}</p>}
-      <Show when={log()} keyed>
-        {(job) => (
-          <div>
-            <div class="manageRow">
-              <strong>{job.name}</strong>
-              <button type="button" onClick={() => openLog(undefined)}>
-                Закрыть лог
-              </button>
-            </div>
-            <pre
-              class="jobLog"
-              ref={(el) =>
-                createEffect(() => {
-                  text();
-                  queueMicrotask(() => (el.scrollTop = el.scrollHeight));
-                })
-              }
-            >
-              {text()}
-            </pre>
-          </div>
-        )}
-      </Show>
-      <Show when={pending()} keyed>
-        {(op) => (
-          <div>
-            <p>
-              {op.action} · {op.job?.name}{" "}
-              {op.run ? "#" + op.run.id + " · " + op.run.sha.slice(0, 8) : item.source_branch} · !
-              {item.ref.number}?
-            </p>
-            <button type="button" disabled={busy()} onClick={() => ask(undefined)}>
-              Отмена
-            </button>
-            <button type="button" class="primary" disabled={busy()} onClick={confirm}>
-              Подтвердить
-            </button>
-          </div>
-        )}
-      </Show>
-      <Show when={!busy() && !pending()} fallback={busy() ? "Загрузка…" : null}>
-        <Show
-          when={!history()}
-          fallback={
-            <>
-              <For each={runs()}>
-                {(r) => (
-                  <button
-                    type="button"
-                    class="row"
-                    onClick={() => {
-                      select(r);
-                      setHistory(false);
-                      setFilter("");
-                    }}
-                  >
-                    #{r.id} · {r.sha.slice(0, 8)} <PipelineStatus status={r.status} />
-                  </button>
-                )}
-              </For>
-              {page() > 1 && (
-                <button type="button" onClick={() => setPage(page() - 1)}>
-                  ← Назад
-                </button>
-              )}
-              {runs().length === 20 && (
-                <button type="button" onClick={() => setPage(page() + 1)}>
-                  Далее →
-                </button>
-              )}
-            </>
-          }
-        >
-          <button type="button" onClick={() => setHistory(true)}>
-            Все запуски
-          </button>
-          <Show when={active()} keyed>
-            {(r) => (
-              <>
-                <Show when={!github && runCommand(r.status)}>
-                  {(action) => (
-                    <button
-                      type="button"
-                      onClick={() => ask({ action: label[action()] + " пайплайн", run: r })}
-                    >
-                      {label[action()]} пайплайн
-                    </button>
-                  )}
-                </Show>
-                <div class="manageRow">
-                  <code>{r.sha.slice(0, 8)}</code>
-                  <PipelineStatus status={r.status} />
-                </div>
-                {filter() && (
-                  <button type="button" onClick={() => setFilter("")}>
-                    Все стадии
-                  </button>
-                )}
-                <For
-                  each={[...new Set(jobs().map((j) => j.stage))].filter(
-                    (stage) => !filter() || filter() === stage,
-                  )}
-                >
-                  {(stage) => (
-                    <>
-                      <h4>{stage}</h4>
-                      <For each={jobs().filter((job) => job.stage === stage)}>
-                        {(job) => (
-                          <div class="manageRow">
-                            <a
-                              target="_blank"
-                              rel="noreferrer"
-                              href={
-                                "https://" +
-                                item.ref.host +
-                                "/" +
-                                item.ref.repo +
-                                (github ? "/actions/runs/" + r.id + "/job/" : "/-/jobs/") +
-                                job.id
-                              }
-                            >
-                              {job.name}
-                            </a>
-                            <PipelineStatus status={job.status} />
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                openLog(job);
-                                e.currentTarget.closest(".manage")?.scrollIntoView({ block: "start" });
-                              }}
-                            >
-                              Лог
-                            </button>
-                            <Show when={!github && jobCommand(job.status)}>
-                              {(command) => (
-                                <button
-                                  type="button"
-                                  onClick={() => ask({ action: label[command()] + " задание", run: r, job })}
-                                >
-                                  {label[command()]}
-                                </button>
-                              )}
-                            </Show>
-                          </div>
-                        )}
-                      </For>
-                    </>
-                  )}
-                </For>
-              </>
-            )}
-          </Show>
-        </Show>
-        {item.state === "opened" &&
-          item.source_project_id &&
-          item.source_project_id === item.target_project_id && (
-            <button type="button" class="outline" onClick={() => ask({ action: "Запустить CI" })}>
-              Запустить CI
-            </button>
-          )}
-      </Show>
-    </section>
   );
 }
 
@@ -458,7 +194,7 @@ export function MilestoneEditor(props: { item: Detail }) {
   return (
     <div class="attributeGroup version">
       <div class="people">
-        <strong>Версия</strong>
+        <strong>Revision</strong>
         <button
           type="button"
           class="linkBtn"
@@ -472,10 +208,10 @@ export function MilestoneEditor(props: { item: Detail }) {
             }
           }}
         >
-          {open() ? "Отмена" : "Изменить"}
+          {open() ? "Cancel" : "Edit"}
         </button>
       </div>
-      {current()?.title ?? "Не назначена"}
+      {current()?.title ?? "None"}
       <Show when={busy()}> …</Show>
       <Show when={error()}>
         <p role="alert">{error()}</p>
@@ -486,19 +222,19 @@ export function MilestoneEditor(props: { item: Detail }) {
             when={choice() === undefined}
             fallback={
               <>
-                <span>{choice() ? "Назначить " + choice()?.title + "?" : "Снять версию?"}</span>
+                <span>{choice() ? "Assign " + choice()?.title + "?" : "Remove milestone?"}</span>
                 <button type="button" disabled={busy()} onClick={() => run()}>
-                  Сохранить
+                  Save
                 </button>
               </>
             }
           >
             <Show when={current()}>
               <button type="button" disabled={busy()} onClick={() => select(null)}>
-                Снять версию
+                Remove milestone
               </button>
             </Show>
-            <For each={rows()} fallback="Нет активных версий">
+            <For each={rows()} fallback="No active revisions">
               {(row) => (
                 <button
                   type="button"
@@ -511,12 +247,12 @@ export function MilestoneEditor(props: { item: Detail }) {
             </For>
             <Show when={page() > 1}>
               <button type="button" disabled={busy()} onClick={() => run(page() - 1)}>
-                Назад
+                Back
               </button>
             </Show>
             <Show when={rows().length === 20}>
               <button type="button" disabled={busy()} onClick={() => run(page() + 1)}>
-                Далее
+                Next
               </button>
             </Show>
           </Show>
@@ -601,34 +337,34 @@ export function Attributes(props: { item: Detail; changed: (head: AttributesRow)
   }
   return (
     <section class="attributeGroup">
-      <strong>Исполнители</strong>
+      <strong>Assignees</strong>
       <div class="labels">
-        <For each={assigned()} fallback="Не назначены">
+        <For each={assigned()} fallback="None">
           {(u) => <span>@{u.value}</span>}
         </For>
       </div>
-      <strong>Метки</strong>
+      <strong>Labels</strong>
       <div class="labels">
-        <For each={labels()} fallback="Нет меток">
+        <For each={labels()} fallback="No labels">
           {(name) => <span>{name}</span>}
         </For>
       </div>
       <Show when={writable()}>
         <div class="threadActions">
           <button type="button" disabled={saving()} onClick={() => toggle("assignees")}>
-            Исполнители
+            Assignees
           </button>
           <button type="button" disabled={saving()} onClick={() => toggle("labels")}>
-            Метки
+            Labels
           </button>
           <button
             type="button"
             disabled={saving()}
             onClick={() =>
-              ask({ kind: "draft", value: row().draft ? "Готов к ревью" : "В черновики", add: !row().draft })
+              ask({ kind: "draft", value: row().draft ? "Ready for review" : "Save draft", add: !row().draft })
             }
           >
-            {row().draft ? "Готов к ревью" : "В черновики"}
+            {row().draft ? "Ready for review" : "Save draft"}
           </button>
         </div>
         <Show
@@ -641,7 +377,7 @@ export function Attributes(props: { item: Detail; changed: (head: AttributesRow)
                   {kind === "assignees" && (
                     <input
                       placeholder={
-                        props.item.ref.host === "github.com" ? "Точный логин GitHub" : "Имя или логин"
+                        props.item.ref.host === "github.com" ? "Exact GitHub username" : "Name or username"
                       }
                       onInput={(e) => search(e.currentTarget.value)}
                     />
@@ -672,12 +408,12 @@ export function Attributes(props: { item: Detail; changed: (head: AttributesRow)
                   </For>
                   {page() > 1 && (
                     <button type="button" onClick={() => go(page() - 1)}>
-                      Назад
+                      Back
                     </button>
                   )}
                   {kind === "labels" && list().length === 30 && (
                     <button type="button" onClick={() => go(page() + 1)}>
-                      Далее
+                      Next
                     </button>
                   )}
                 </div>
@@ -688,14 +424,14 @@ export function Attributes(props: { item: Detail; changed: (head: AttributesRow)
           {(op) => (
             <div>
               <p>
-                {op.kind === "draft" ? "" : op.add ? "Добавить " : "Снять "}
+                {op.kind === "draft" ? "" : op.add ? "Add " : "Remove "}
                 {op.value}?
               </p>
               <button type="button" disabled={saving()} onClick={submit}>
-                Подтвердить
+                Confirm
               </button>
               <button type="button" disabled={saving()} onClick={() => ask(undefined)}>
-                Отмена
+                Cancel
               </button>
             </div>
           )}

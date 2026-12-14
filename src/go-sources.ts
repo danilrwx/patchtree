@@ -40,7 +40,7 @@ export function goSources(provider: Provider, revision: string, sourceProject?: 
     if (response.approval) {
       if (
         !window.confirm(
-          `Загрузить ${response.approval} с proxy.golang.org? Имя и версия модуля будут переданы сервису.`,
+          `Load ${response.approval} with proxy.golang.org? The module name and version will be sent to.`,
         )
       )
         return;

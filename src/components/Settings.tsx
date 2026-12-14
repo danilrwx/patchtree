@@ -129,26 +129,26 @@ export function Settings(props: SettingsProps) {
       <Row label="Syntax highlighting">
         <input type="checkbox" checked={!settings.noSyntax} onChange={(e) => props.patch("noSyntax", !e.currentTarget.checked)} />
       </Row>
-      <Row label="Режим диффа">
-        <Select options={() => ["Цвет", "Серый", "Моно"].map((label, value) => ({label,value}))}
+      <Row label="Diff mode">
+        <Select options={() => ["Color", "Grayscale", "Mono"].map((label, value) => ({label,value}))}
           value={() => settings.diffMode || 0} onChange={v => props.patch("diffMode",v)} />
       </Row>
-      <Row label="Подсветка жирностью">
+      <Row label="Bold highlighting">
         <input type="checkbox" checked={!!settings.weightSyntax} onChange={e=>props.patch("weightSyntax",e.currentTarget.checked)} />
       </Row>
-      <Row label="По одному файлу">
+      <Row label="One file at a time">
         <input type="checkbox" checked={!!settings.singleFile} onChange={e=>props.patch("singleFile",e.currentTarget.checked)} />
       </Row>
-      <Row label="Дальше к непросмотренному">
+      <Row label="Advance to next unviewed file">
         <input type="checkbox" checked={!!settings.nextUnseen} onChange={e=>props.patch("nextUnseen",e.currentTarget.checked)} />
       </Row>
-      <Row label="Сворачивать просмотренные">
+      <Row label="Collapse viewed files">
         <input type="checkbox" checked={!settings.keepViewedOpen} onChange={e=>props.patch("keepViewedOpen",!e.currentTarget.checked)} />
       </Row>
-      <Row label="По страницам · PgUp / PgDn">
+      <Row label="Pages · PgUp / PgDn">
         <input type="checkbox" checked={!!settings.paging} onChange={e=>props.patch("paging",e.currentTarget.checked)} />
       </Row>
-      <Row label="Оставлять с прошлой страницы">
+      <Row label="Page overlap">
         <Select options={() => [10,20,25,30,40].map(value=>({label:value+"%",value}))}
           value={() => settings.overlap ?? 25} onChange={v=>props.patch("overlap",v)} />
       </Row>

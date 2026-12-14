@@ -17,7 +17,7 @@ import { oauthOrigin, refreshOAuthToken } from "./oauth";
 import { credentialFor, gitlabHeaders } from "./providers/shared";
 import { parseRequest, type RequestRef } from "./requests";
 
-export type Tab = "На ревью" | "Мои" | "Проекты" | "Недавние";
+export type Tab = "Review requested" | "Mine" | "Projects" | "Recent";
 export interface Route {
   tab: Tab;
   repo?: string;
@@ -77,7 +77,7 @@ export async function connect(host: string, signal: AbortSignal) {
   const origin = oauthOrigin(host).origin;
   const gh = host === "github.com";
   const credential = await credentialFor(host, true, () => refreshOAuthToken(host));
-  if (!credential) throw new Error("Подключите аккаунт для просмотра запросов.");
+  if (!credential) throw new Error("Connect an account to see requests.");
   const headers = gh ? { Authorization: "Bearer " + credential.token } : gitlabHeaders(credential);
   class Missing extends Error {}
   async function get<T>(path: string): Promise<T> {
@@ -88,17 +88,17 @@ export async function connect(host: string, signal: AbortSignal) {
       redirect: "error",
       cache: "no-store",
     });
-    if (response.status === 404) throw new Missing("Ресурс не найден или недоступен");
+    if (response.status === 404) throw new Missing("Resource not found or unavailable");
     if (!response.ok)
       throw new Error(
-        response.status === 401 ? "Войдите заново в аккаунт." : "Ошибка API · HTTP " + response.status,
+        response.status === 401 ? "Sign in again to." : "Error API · HTTP " + response.status,
       );
     return response.json();
   }
   function ref(item: Item): RequestRef {
     const parsed = parseRequest(gh ? item.html_url : item.web_url);
     if (!parsed || parsed.host !== host || !parsed.url.startsWith(origin + "/"))
-      throw new Error("Некорректная ссылка на запрос.");
+      throw new Error("Invalid request URL.");
     return {
       ...parsed,
       title: item.title,
@@ -117,7 +117,7 @@ export async function connect(host: string, signal: AbortSignal) {
     const { tab, repo, query, page } = route;
     const paging = "per_page=" + pageSize + "&page=" + page;
     const pageOf = (rows: ListPage["rows"]) => ({ rows, more: rows.length === pageSize });
-    if (tab === "Проекты" && !repo) {
+    if (tab === "Projects" && !repo) {
       const term = query.trim();
       let names: string[];
       if (gh) {
@@ -138,7 +138,7 @@ export async function connect(host: string, signal: AbortSignal) {
         );
       }
       const result = pageOf(
-        names.map((name) => ({ name, category: term ? "Результаты поиска" : "Избранное" })),
+        names.map((name) => ({ name, category: term ? "Search results" : "Starred" })),
       );
       if (!term && page === 1) {
         const key = "recentRequests:" + host;
@@ -148,7 +148,7 @@ export async function connect(host: string, signal: AbortSignal) {
           const ref = parseRequest(row.url);
           if (ref?.host !== host || seen.has(ref.repo)) continue;
           seen.add(ref.repo);
-          result.rows.push({ name: ref.repo, category: "Недавние" });
+          result.rows.push({ name: ref.repo, category: "Recent" });
           if (seen.size >= names.length + 5) break;
         }
       }
@@ -167,7 +167,7 @@ export async function connect(host: string, signal: AbortSignal) {
       }
     }
     if (gh) {
-      const scope = repo ? "repo:" + repo : tab === "Мои" ? "author:@me" : "review-requested:@me";
+      const scope = repo ? "repo:" + repo : tab === "Mine" ? "author:@me" : "review-requested:@me";
       const data = await get<{ items: Item[] }>(
         "/search/issues?sort=updated&q=" + enc("is:pr is:open " + scope + " " + query) + "&" + paging,
       );
@@ -175,7 +175,7 @@ export async function connect(host: string, signal: AbortSignal) {
     }
     const scope = repo
       ? "scope=all"
-      : tab === "Мои"
+      : tab === "Mine"
         ? "scope=created_by_me"
         : "scope=all&reviewer_username=" + enc((await get<{ username: string }>("/user")).username);
     const data = await get<Item[]>(
@@ -194,12 +194,12 @@ export async function connect(host: string, signal: AbortSignal) {
     return { ...item, ref: ref(item) };
   }
   async function saveDescription(r: RequestRef, original: string, next: string) {
-    if (r.host !== host) throw new Error("Сервер изменился. Обновите обзор.");
+    if (r.host !== host) throw new Error("Server changed. Refresh the overview.");
     const path = project(r.repo) + (gh ? "/pulls/" : "/merge_requests/") + r.number;
     const field = gh ? "body" : "description";
     const current = await get<Item>(path);
     if (current[field] !== original)
-      throw new Error("Описание уже изменено. Обновите обзор и попробуйте ещё раз.");
+      throw new Error("Description already changed. Refresh the overview and try again.");
     const response = await fetch((gh ? "https://api.github.com" : origin + "/api/v4") + path, {
       method: gh ? "PATCH" : "PUT",
       signal,
@@ -209,10 +209,10 @@ export async function connect(host: string, signal: AbortSignal) {
       body: JSON.stringify({ [field]: next }),
     });
     if (response.status === 403 || response.status === 401)
-      throw new Error("Нет прав на изменение описания.");
-    if (!response.ok) throw new Error("Не удалось сохранить отметку · HTTP " + response.status);
+      throw new Error("Cannot edit description.");
+    if (!response.ok) throw new Error("Could not save checkbox state · HTTP " + response.status);
     const saved: Item = await response.json();
-    if (saved[field] !== next) throw new Error("Сервер вернул другое описание. Обновите обзор.");
+    if (saved[field] !== next) throw new Error("Server returned a different description. Refresh the overview.");
   }
   async function stages(r: RequestRef, id: number): Promise<Stage[]> {
     if (gh) return [];
@@ -273,7 +273,7 @@ export async function connect(host: string, signal: AbortSignal) {
     });
     if (!response.ok)
       throw new Error(
-        response.status === 403 ? "Недостаточно прав." : "Ошибка API · HTTP " + response.status,
+        response.status === 403 ? "Insufficient permissions." : "Error API · HTTP " + response.status,
       );
     return response.status === 204 ? null : response.json();
   }
@@ -288,7 +288,7 @@ export async function connect(host: string, signal: AbortSignal) {
         cache: "no-store",
       });
       if (res.status === 404) return false;
-      if (!res.ok) throw new Error("Не удалось проверить избранное");
+      if (!res.ok) throw new Error("Could not check star status");
       return true;
     }
     const filter = "/projects?starred=true&search=" + enc(repo.split("/").at(-1)!) + "&per_page=100&page=";
@@ -305,17 +305,17 @@ export async function connect(host: string, signal: AbortSignal) {
     );
   }
   function actions(item: Item & { ref: RequestRef }) {
-    if (item.ref.host !== host) throw new Error("Обновите обзор.");
+    if (item.ref.host !== host) throw new Error("Refresh the overview.");
     return reviewActions(gh, project(item.ref.repo), item.ref.number, item, get, send);
   }
   async function comment(r: RequestRef, body: string) {
-    if (r.host !== host || !body.trim()) throw new Error("Проверьте комментарий");
+    if (r.host !== host || !body.trim()) throw new Error("Check the comment");
     const path =
       project(r.repo) + (gh ? "/issues/" + r.number + "/comments" : "/merge_requests/" + r.number + "/notes");
     await send(path, "POST", { body });
   }
   async function trace(r: RequestRef, id: number) {
-    if (r.host !== host || !Number.isSafeInteger(id)) throw new Error("Некорректное задание");
+    if (r.host !== host || !Number.isSafeInteger(id)) throw new Error("Invalid job");
     const url =
       (gh ? "https://api.github.com" : origin + "/api/v4") +
       project(r.repo) +
@@ -328,7 +328,7 @@ export async function connect(host: string, signal: AbortSignal) {
       redirect: gh ? "follow" : "error",
       referrerPolicy: "no-referrer",
     });
-    if (!response.ok || !response.body) throw new Error("Лог недоступен. Проверьте права и срок хранения.");
+    if (!response.ok || !response.body) throw new Error("Log unavailable. Check permissions and retention period.");
     const reader = response.body.getReader();
     const decoder = new TextDecoder();
     let size = 0,
@@ -339,15 +339,15 @@ export async function connect(host: string, signal: AbortSignal) {
       size += value.length;
       if (size > 32 * 1024 * 1024) {
         await reader.cancel();
-        throw new Error("Лог больше 32 МБ. Откройте задание в браузере.");
+        throw new Error("Log exceeds 32 MB. Open the job in a browser.");
       }
       text = (text + decoder.decode(value, { stream: true })).slice(-131072);
     }
     return (
-      ((size > 131072 ? "… последние строки\n" : "") + text + decoder.decode())
+      ((size > 131072 ? "… last lines\n" : "") + text + decoder.decode())
         // biome-ignore lint/suspicious/noControlCharactersInRegex: strip ANSI escapes from CI logs
         .replace(/\x1b\[[0-9;?]*[a-zA-Z]/g, "")
-        .replaceAll("\r", "") || "Лог пуст"
+        .replaceAll("\r", "") || "Log is empty"
     );
   }
   return { list, detail, stats, stages, saveDescription, actions, comment, starred, star, trace };

@@ -2501,7 +2501,7 @@ a.pt-state:hover { background: var(--pt-btn-hover) }
 .pt-finish .pt-pending { max-height: 28vh; overflow:auto; overflow-wrap:anywhere; }
 
 .pt-file.pt-other-file {display:none!important}
-.pt-file[data-changed-since-review] .pt-path::after {content:"Изменён";font-size:.85em;color:var(--pt-accent);margin-inline:6px}
+.pt-file[data-changed-since-review] .pt-path::after {content:"Changed";font-size:.85em;color:var(--pt-accent);margin-inline:6px}
 .pt-gray #pt-root, .pt-ink #pt-root {filter:grayscale(1)}
 .pt-ink #pt-main, .pt-ink .pt-file {
   --pt-add-bg:transparent;--pt-del-bg:transparent;--pt-add-no-bg:transparent;--pt-del-no-bg:transparent;

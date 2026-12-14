@@ -46,7 +46,7 @@ export function Reactions(props: { note: { id: unknown; kind: string }; user: un
       <span class="pt-reactions">
         <button
           type="button"
-          aria-label="Реакции"
+          aria-label="Reactions"
           aria-expanded={open()}
           onClick={() => {
             toggle(!open());
@@ -69,7 +69,7 @@ export function Reactions(props: { note: { id: unknown; kind: string }; user: un
               </button>
             )}
           </For>
-          {error() ? "Проверьте реакции на сервере" : busy() ? "…" : ""}
+          {error() ? "Check reactions on the server" : busy() ? "…" : ""}
         </Show>
       </span>
     </Show>

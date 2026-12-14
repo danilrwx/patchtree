@@ -131,11 +131,11 @@ for (const host of Object.keys(storage.gitlabs)) {
     return { ok: true, json: async () => (gh && url.includes("/search/") ? { items: rows } : rows) };
   };
   const api = await connect(host, new AbortController().signal);
-  const list = (query) => api.list({ tab: "Проекты", query, page: 1 });
+  const list = (query) => api.list({ tab: "Projects", query, page: 1 });
   const stars = await list(" ");
   assert.equal(calls.length, 1);
   assert.equal(gh ? calls[0].pathname : calls[0].searchParams.get("starred"), gh ? "/user/starred" : "true");
-  assert.equal(stars.rows.at(-1).category, "Недавние");
+  assert.equal(stars.rows.at(-1).category, "Recent");
   assert.equal(stars.more, true);
   assert.equal((await list("test & repo")).rows.length, 30);
   assert.equal(calls.length, 2);
@@ -149,7 +149,7 @@ for (const host of Object.keys(storage.gitlabs)) {
     return { ok: true, json: async () => ({ html_url: pr, web_url: mr, state: "closed", title: "closed" }) };
   };
   for (const prefix of ["", "!", "#"]) {
-    const result = await api.list({ repo: request.repo, tab: "Проекты", query: prefix + request.number, page: 1 });
+    const result = await api.list({ repo: request.repo, tab: "Projects", query: prefix + request.number, page: 1 });
     assert.equal(result.rows[0].number, request.number);
   }
   const changes = [];

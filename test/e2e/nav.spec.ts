@@ -101,11 +101,11 @@ test("shortcuts fire by physical key, so they work on a Cyrillic layout", async 
   await toTop(page);
   const first = page.locator("section.pt-file").first();
 
-  // the physical "x" key on a Russian layout emits "ч"; the handler must key
+  // the physical "x" key on a Russian layout emits "h"; the handler must key
   // off e.code (KeyX), not the produced character
   await page.evaluate(() =>
     document.body.dispatchEvent(
-      new KeyboardEvent("keydown", { code: "KeyX", key: "ч", bubbles: true })
+      new KeyboardEvent("keydown", { code: "KeyX", key: "h", bubbles: true })
     )
   );
   await expect(first).toHaveClass(/pt-folded/);

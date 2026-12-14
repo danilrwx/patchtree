@@ -116,12 +116,12 @@ export function CommentForm(props: CommentFormProps) {
       </div>
       <Show when={props.local?.restore()}>
         <button type="button" onClick={(event) => {
-          if (ta.value && !confirm("Заменить текущий текст?")) return;
+          if (ta.value && !confirm("Replace current text?")) return;
           ta.value = props.local!.restore();
           props.local!.write(ta.value);
           (event.currentTarget as HTMLButtonElement).hidden=true;
           setPreview(false);
-        }}>Вставить выбранный черновик</button>
+        }}>Insert selected draft</button>
       </Show>
       <textarea ref={ta} placeholder={props.placeholder} rows={3} style={{ display: preview() ? "none" : "" }} />
       <div class="pt-md pt-form-preview" style={{ display: preview() ? "" : "none" }} innerHTML={previewHtml()} />

@@ -225,12 +225,12 @@ function Note(props: { note: ReviewNote; thread: ReviewThread }) {
         <span class="pt-note-author">{props.thread.pending ? rv().me?.name || "You" : props.note.author}</span>
         <Show
           when={props.thread.pending}
-          fallback={<span class="pt-note-date">{new Date(props.note.createdAt).toLocaleString()}</span>}
+          fallback={<span class="pt-note-date">{new Date(props.note.createdAt).toLocaleString("en")}</span>}
         >
           <span class="pt-badge-pending">Pending</span>
         </Show>
         <Show when={props.thread.pending}>
-          <button type="button" title="Изменить черновик" innerHTML={icons.edit} onClick={() => setEditing(true)} />
+          <button type="button" title="Edit draft" innerHTML={icons.edit} onClick={() => setEditing(true)} />
           <button type="button" class="pt-draft-del" onClick={() => rv().discardDraft(props.thread)}>
             discard
           </button>
@@ -424,7 +424,7 @@ export function GeneralThreads(collapsed=false) {
   return (
     <Show when={general().length}>
       <details id="pt-mr-threads" open={!collapsed}>
-        <summary>{`${collapsed?"Общие обсуждения":"Discussion"} (${general().length})`}</summary>
+        <summary>{`${collapsed?"General discussions":"Discussion"} (${general().length})`}</summary>
         <For each={general()}>
           {(t) => (
             <div class="pt-thread">

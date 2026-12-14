@@ -34,7 +34,7 @@ export function toggleTask(source: string, index: number, checked: boolean): str
   });
   const pos = offsets[ids[index]];
   if (pos === undefined || (source[pos] !== " ") === checked)
-    throw new Error("Не удалось определить пункт списка. Обновите обзор.");
+    throw new Error("Could not identify checklist item. Refresh the overview.");
   const next = source.slice(0, pos) + (checked ? "x" : " ") + source.slice(pos + 1);
   const states = (text: string) => {
     const result: boolean[] = [];
@@ -46,6 +46,6 @@ export function toggleTask(source: string, index: number, checked: boolean): str
   const expected = states(source);
   expected[index] = checked;
   if (expected.length !== ids.length || expected.join() !== states(next).join())
-    throw new Error("Не удалось однозначно определить пункт списка.");
+    throw new Error("Ambiguous checklist item.");
   return next;
 }

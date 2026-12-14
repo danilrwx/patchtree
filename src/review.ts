@@ -12,14 +12,19 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+import { relativeTime } from "./relative-time";
 import { draftKey, draftPrefix, readDrafts, writeDraft } from "./local-drafts";
 import DOMPurify from "dompurify";
-import { setReviewThreads, setComposing, composing, setReviewApi, treeFiles } from "./store";
+import { setReviewThreads, setComposing, setReviewApi, treeFiles } from "./store";
 import { icons } from "./icons";
 import { esc } from "./diff";
 import { installCodeNavigation } from "./code-index";
-import { flashCenter, makeDropdown, menuFilter, menuItem, surround, prefixLines } from "./ui";
+import { flashCenter, makeDropdown, menuFilter, surround, prefixLines } from "./ui";
 import type { Provider } from "./types";
+
+import { STATE_LABEL, renderDescription, ciClass, buildCiDropdown } from "./review-meta";
+import { installLineComments } from "./line-comments";
+import { buildCommitSelect } from "./commit-select";
 
 // The imperative surface content.ts builds and hands to the review controller.
 export interface PtView {
@@ -46,7 +51,6 @@ export function initReview(P: Provider, view: PtView) {
   let me: { id: any; name: string } | null = null;
   let refs: any = null;
   let ciState = "";
-  let currentCommit = "";
   let approvedByMe = false;
   let approveEls: {
     b: HTMLElement | null;
@@ -59,79 +63,6 @@ export function initReview(P: Provider, view: PtView) {
   let reviewSum: HTMLElement | null = null;
 
 
-
-  const STATE_LABEL: Record<string, string> = {
-    open: "Open",
-    draft: "Draft",
-    merged: "Merged",
-    closed: "Closed",
-  };
-
-  // "5 days ago" — the narrow style renders Russian as "-5 дн.", where the
-  // minus reads like an error; short stays compact and unambiguous. The exact
-  // timestamp lives in the title attribute.
-  function relativeTime(iso: string) {
-    const rtf = new Intl.RelativeTimeFormat(undefined, { numeric: "auto", style: "short" });
-    const secs = (Date.parse(iso) - Date.now()) / 1000;
-    const steps: [Intl.RelativeTimeFormatUnit, number][] = [
-      ["year", 31536000],
-      ["month", 2592000],
-      ["week", 604800],
-      ["day", 86400],
-      ["hour", 3600],
-      ["minute", 60],
-    ];
-    for (const [unit, size] of steps)
-      if (Math.abs(secs) >= size) return rtf.format(Math.round(secs / size), unit);
-    return rtf.format(Math.round(secs), "second");
-  }
-
-
-  // The request's title and description, shown where a git-format patch shows
-  // its commit message — same place, same purpose: what this change is about,
-  // before the diff itself. The body goes through the platform's markdown API,
-  // so checklists, links and code fences render as the author wrote them.
-  async function renderDescription(info: any) {
-    const host = view.desc;
-    if (!host) return;
-    host.textContent = "";
-    if (!info.title) return;
-
-    const title = document.createElement(info.webUrl ? "a" : "h1") as HTMLAnchorElement;
-    title.className = "pt-desc-title";
-    if (info.webUrl) {
-      title.href = info.webUrl;
-      title.title = `Open the ${P.kind === "gitlab" ? "merge" : "pull"} request`;
-    }
-    title.textContent = info.title;
-    host.appendChild(title);
-
-    const body = (info.description || "").trim();
-    if (!body) return;
-
-    const md = document.createElement("div");
-    md.className = "pt-md pt-desc-body";
-    md.innerHTML = await renderMarkdown(body);
-    host.appendChild(md);
-
-    // a long description would push the diff off-screen; clamp it and offer the
-    // rest behind one click, measuring after layout so short bodies stay open
-    requestAnimationFrame(() => {
-      if (md.scrollHeight <= 340) return;
-      md.classList.add("pt-desc-clamped");
-      const more = document.createElement("button");
-      more.type = "button";
-      more.className = "pt-desc-more";
-      more.textContent = "Show more";
-      more.addEventListener("click", () => {
-        const clamped = md.classList.toggle("pt-desc-clamped");
-        more.textContent = clamped ? "Show more" : "Show less";
-      });
-      host.appendChild(more);
-    });
-  }
-
-
   // Approving a red pipeline is the mistake worth guarding against, so the note
   // sits under the Approve description, inside that same text column — a block
   // in the label itself would land in the empty space to the right.
@@ -142,62 +73,6 @@ export function initReview(P: Provider, view: PtView) {
     warn.className = "pt-ci-warn";
     warn.textContent = ciState === "failed" ? "⚠ pipeline failing" : "⚠ pipeline not green yet";
     small.appendChild(warn);
-  }
-
-  // Job states differ per platform; these are the buckets the UI colours by.
-  const CI_BAD = new Set(["failed", "failure", "canceled", "cancelled", "timed_out", "error"]);
-  const CI_RUNNING = new Set(["running", "pending", "queued", "in_progress", "created", "waiting_for_resource", "preparing"]);
-  const ciClass = (state: string) =>
-    CI_BAD.has(state) ? "failed" : CI_RUNNING.has(state) ? "running" : state === "success" ? "success" : "other";
-
-  // The pipeline badge opens into its jobs, so a red pipeline can be inspected
-  // (and understood) without leaving the diff — the point being not to approve
-  // something that is broken.
-  function buildCiDropdown(ci: any) {
-    const { dd, sum, menu } = makeDropdown(
-      `<span class="pt-dd-label">●<span class="pt-ci-text"> ${esc(ci.state)}</span></span>`
-    );
-    dd.id = "pt-ci";
-    dd.dataset.state = ciClass(ci.state);
-    sum.title = `Pipeline ${ci.state} — open the jobs`;
-    unresolvedEl.dd.after(dd);
-
-    let loaded = false;
-    dd.addEventListener("toggle", async () => {
-      if (!dd.open || loaded) return;
-      loaded = true;
-      menu.textContent = "Loading jobs…";
-      try {
-        const jobs = await P.ciJobs(ci);
-        menu.textContent = "";
-        if (!jobs.length) {
-          menu.textContent = "no jobs reported";
-        } else {
-          for (const j of jobs) {
-            const row = menuItem(
-              menu,
-              `<span class="pt-job-dot" data-state="${ciClass(j.state)}">●</span>` +
-                `<span class="pt-job-name">${esc(j.name)}</span>` +
-                (j.stage ? `<span class="pt-sha">${esc(j.stage)}</span>` : "") +
-                `<span class="pt-job-state">${esc(j.state)}</span>`,
-              () => {
-                dd.open = false;
-                if (j.url) window.open(j.url, "_blank", "noopener");
-              }
-            );
-            row.classList.add("pt-job");
-          }
-        }
-        const open = menuItem(menu, "Open the full pipeline ↗", () => {
-          dd.open = false;
-          window.open(ci.url, "_blank", "noopener");
-        });
-        open.classList.add("pt-job-all");
-      } catch (e: any) {
-        menu.textContent = `jobs unavailable: ${e.message}`;
-        loaded = false;
-      }
-    });
   }
 
   function status(text: string, isError?: boolean) {
@@ -222,35 +97,35 @@ export function initReview(P: Provider, view: PtView) {
         if (body) local.set(key, body);
         else local.delete(key);
         const saved = writeDraft(key,body);
-        void saved.catch(() => status("Не удалось сохранить черновик", true));
+        void saved.catch(() => status("Could not save draft", true));
         updateReviewSummary();
       },
     };
   }
   async function checkHead() {
     if (!refs?.headSha || (await P.info()).headSha !== refs.headSha)
-      throw new Error("HEAD изменился. Обновите дифф и выберите строку заново.");
+      throw new Error("HEAD changed. Refresh the diff and select the line again.");
   }
 
   function updateReviewSummary() {
     if (reviewSum)
-      reviewSum.textContent = (view.finish?"Завершить ревью":"Submit review")+(drafts.length?" ("+drafts.length+")":"");
+      reviewSum.textContent = (view.finish?"Finish review":"Submit review")+(drafts.length?" ("+drafts.length+")":"");
     const list=reviewSum?.parentElement?.querySelector(".pt-pending");
     const localList=reviewSum?.parentElement?.querySelector(".pt-local");
     localList?.replaceChildren(...Array.from(local, ([key, text]) => {
       const row=document.createElement("p");
       const [sha, id] = JSON.parse(key.slice(prefix.length));
       const label = id.startsWith("[") ? JSON.parse(id).join(" · ") :
-        id === "summary" ? "Итог ревью" : id === "general" ? "Общий комментарий" : "Ответ";
-      row.textContent = (sha === refs.headSha ? "Локально" : "HEAD изменился") + " · " + label + " · " + text.slice(0,120) + " ";
+        id === "summary" ? "Review outcome" : id === "general" ? "General comment" : "Reply";
+      row.textContent = (sha === refs.headSha ? "Local" : "HEAD changed") + " · " + label + " · " + text.slice(0,120) + " ";
       const move=document.createElement("button");
       move.type="button";
-      move.textContent=transfer === key ? "Выберите строку в диффе" : "Скопировать к строке";
+      move.textContent=transfer === key ? "Select a line in the diff" : "Copy to line";
       move.onclick=()=>{transfer=key;updateReviewSummary();};
       const del=document.createElement("button");
       del.type="button";
-      del.textContent="Удалить";
-      del.onclick=async()=>{if(confirm("Удалить локальный черновик?")) {
+      del.textContent="Delete";
+      del.onclick=async()=>{if(confirm("Delete local draft?")) {
         if(id==="summary"){
           const field=reviewSum?.parentElement?.querySelector<HTMLTextAreaElement>(".pt-review-panel > textarea");
           if(field && field.value===text)field.value="";
@@ -261,7 +136,7 @@ export function initReview(P: Provider, view: PtView) {
         const [path,side,,line]=JSON.parse(id);
         const jump=document.createElement("button");
         jump.type="button";
-        jump.textContent="К строке";
+        jump.textContent="Go to line";
         jump.onclick=()=>scrollToThread({pos:{path,[side==="old"?"oldLine":"newLine"]:line}});
         row.append(jump);
       }
@@ -273,17 +148,17 @@ export function initReview(P: Provider, view: PtView) {
       row.textContent=[d.pos?.path,d.body].filter(Boolean).join(" · ");
       const edit=document.createElement("button");
       edit.type="button";
-      edit.textContent="Изменить";
+      edit.textContent="Edit";
       edit.onclick=()=>{
         const input=document.createElement("textarea");
         input.value=d.body;
-        input.setAttribute("aria-label","Черновик GitLab");
+        input.setAttribute("aria-label","GitLab draft");
         const save=document.createElement("button");
         save.type="button";
-        save.textContent="Сохранить";
+        save.textContent="Save";
         const cancel=document.createElement("button");
         cancel.type="button";
-        cancel.textContent="Отмена";
+        cancel.textContent="Cancel";
         cancel.onclick=updateReviewSummary;
         save.onclick=async()=>{
           if (!input.value.trim()) return;
@@ -297,7 +172,7 @@ export function initReview(P: Provider, view: PtView) {
       if(d.pos && (!d.pos.headSha || d.pos.headSha===refs?.headSha)){
         const jump=document.createElement("button");
         jump.type="button";
-        jump.textContent="К строке";
+        jump.textContent="Go to line";
         jump.onclick=()=>scrollToThread(d);
         row.append(jump);
       }
@@ -309,7 +184,7 @@ export function initReview(P: Provider, view: PtView) {
     await checkHead();
     const saved=(await P.drafts!()).find(x=>x.id===d.id);
     if (!saved || saved.body!==d.body || (saved.pos?.headSha && saved.pos.headSha!==refs.headSha))
-      throw new Error("Черновик изменился. Обновите ревью.");
+      throw new Error("Draft changed. Refresh the review.");
     await P.editDraft!(d,body);
     drafts=drafts.map(x=>x.id===d.id?{...x,body}:x);
     publishThreads();
@@ -676,129 +551,11 @@ export function initReview(P: Provider, view: PtView) {
     return bar;
   }
 
-  function buildCommitSelect(bar: HTMLElement) {
-    // icon-only while inactive; picking a commit turns the summary into a
-    // chip with the short sha and a reset ×
-    const { dd, sum, menu } = makeDropdown(
-      `${icons.commit || ""}<span class="pt-dd-label"></span>`
-    );
-    dd.id = "pt-commits";
-    sum.title = "Filter by commit";
-    const reset = document.createElement("button");
-    reset.type = "button";
-    reset.className = "pt-chip-clear";
-    reset.title = "Show all commits";
-    reset.textContent = "×";
-    reset.hidden = true;
-    sum.appendChild(reset);
-    bar.prepend(dd);
-    const items: any[] = [];
-
-    let selection = 0;
-    const choose = async (sha: string, label: string, item: any) => {
-      dd.open = false;
-      const request = ++selection;
-      if (sha === currentCommit) return;
-      try {
-        const text = sha ? await P.commitDiff(sha) : view.initialRaw;
-        if (request !== selection) return;
-        currentCommit = sha;
-        view.renderDiff(text);
-        sum.querySelector(".pt-dd-label")!.textContent = sha ? label : "";
-        sum.classList.toggle("pt-chip-active", !!sha);
-        reset.hidden = !sha;
-        for (const i of items) i.classList.toggle("pt-active", i === item);
-        status("");
-        if (!sha) refreshThreads();
-      } catch (e: any) {
-        if (request === selection) status(`commit diff failed: ${e.message}`, true);
-      }
-    };
-
-    const all = menuItem(menu, "All commits", (it: any) => choose("", "", it));
-    all.classList.add("pt-active", "pt-commit-all");
-    all.dataset.filter = "keep";
-    const filter = menuFilter(menu, "Filter by sha, message, author…");
-    items.push(all);
-    reset.addEventListener("click", (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      choose("", "", all);
-    });
-
-    const iconBtn = (icon: string, title: string, fn: () => void) => {
-      const b = document.createElement("button");
-      b.type = "button";
-      b.className = "pt-hbtn";
-      b.title = title;
-      b.innerHTML = icons[icon] || "";
-      b.addEventListener("click", (e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        fn();
-      });
-      return b;
-    };
-
-    const addCommit = (c: any) => {
-      const item = document.createElement("div");
-      item.className = "pt-dd-item pt-commit";
-      item.dataset.sha = c.sha;
-      const sha = document.createElement("span");
-      sha.className = "pt-sha";
-      sha.textContent = c.short;
-      const title = document.createElement("span");
-      title.className = "pt-dd-title";
-      title.textContent = c.title;
-      title.title = c.title;
-      item.append(sha, title);
-      if (c.author || c.date) {
-        const meta = document.createElement("span");
-        meta.className = "pt-dd-meta";
-        meta.textContent = [c.author, c.date && relativeTime(c.date)].filter(Boolean).join(" · ");
-        if (c.date) meta.title = new Date(c.date).toLocaleString();
-        item.appendChild(meta);
-      }
-      const acts = document.createElement("span");
-      acts.className = "pt-dd-acts";
-      const copy = iconBtn("copy", "Copy the full sha", () => {
-        navigator.clipboard.writeText(c.sha);
-        status(`${c.short} copied`);
-      });
-      acts.appendChild(copy);
-      if (c.webUrl) {
-        const open = document.createElement("a");
-        open.className = "pt-hbtn";
-        open.href = c.webUrl;
-        open.target = "_blank";
-        open.rel = "noreferrer";
-        open.title = "Open the commit on the host";
-        open.innerHTML = icons.external || "";
-        open.addEventListener("click", (e) => e.stopPropagation());
-        acts.appendChild(open);
-      }
-      item.appendChild(acts);
-      item.addEventListener("click", () => choose(c.sha, c.short, item));
-      menu.appendChild(item);
-      items.push(item);
-      return item;
-    };
-
-    P.commits()
-      .then((commits: any[]) => {
-        for (const c of commits) addCommit(c);
-        all.firstChild!.textContent = `All commits (${commits.length})`;
-        filter.refresh();
-      })
-      .catch((e: any) => status(`commits unavailable: ${e.message}`, true));
-    return dd;
-  }
-
   function buildReviewDropdown(bar: HTMLElement) {
     const dd = document.createElement("details");
     dd.id = "pt-review";
     const sum = document.createElement("summary");
-    sum.textContent = view.finish?"Завершить ревью":"Submit review";
+    sum.textContent = view.finish?"Finish review":"Submit review";
     reviewSum = sum;
     dd.appendChild(sum);
 
@@ -848,7 +605,7 @@ export function initReview(P: Provider, view: PtView) {
 
     const submit = document.createElement("button");
     submit.className = "pt-primary";
-    submit.textContent = view.finish?"Отправить ревью":"Submit review";
+    submit.textContent = view.finish?"Submit review":"Submit review";
     panel.appendChild(submit);
     dd.appendChild(panel);
 
@@ -861,7 +618,7 @@ export function initReview(P: Provider, view: PtView) {
         if (drafts.length && P.can.drafts) {
           const latest=await P.drafts!();
           if(latest.length!==drafts.length || latest.some(d=>!drafts.some(x=>x.id===d.id && x.body===d.body) || (d.pos?.headSha && d.pos.headSha!==refs.headSha)))
-            throw new Error("Набор черновиков изменился. Обновите ревью.");
+            throw new Error("Drafts changed. Refresh the review.");
           await P.publishDrafts!();
           drafts = [];
           updateReviewSummary();
@@ -895,154 +652,6 @@ export function initReview(P: Provider, view: PtView) {
     bar.appendChild(dd);
   }
 
-  function lineNo(tr: HTMLElement, side: string) {
-    return +((side === "old" ? tr.dataset.old : tr.dataset.new) as any) || 0;
-  }
-
-  function clickSide(td: HTMLTableCellElement, tr: HTMLElement) {
-    if (tr.closest("table")!.classList.contains("pt-split"))
-      return td.cellIndex === 0 ? "old" : "new";
-    return tr.classList.contains("pt-del") ? "old" : "new";
-  }
-
-  function buildPosDesc(f: any) {
-    const row = (tr: HTMLElement) => ({
-      old: +(tr.dataset.old as any) || null,
-      new: +(tr.dataset.new as any) || null,
-      codeOld: tr.dataset.codeOld,
-      codeNew: tr.dataset.codeNew,
-      ctx: tr.dataset.ctx === "1",
-    });
-    const end = row(f.endTr);
-    return {
-      path: f.endTr.dataset.path,
-      oldPath: f.endTr.dataset.oldPath || f.endTr.dataset.path,
-      side: f.side,
-      ctx: end.ctx,
-      endOld: end.old,
-      endNew: end.new,
-      multiline: f.startTr !== f.endTr,
-      start: row(f.startTr),
-      end,
-    };
-  }
-
-  // GitHub-style range selection: press on a line number and drag over others
-  // to select a range (shift-click still works via onLineClick). The range is
-  // committed live to `composing` as you drag; the trailing click is swallowed.
-  let drag: { path: string; side: string; startLine: number; startTr: HTMLElement } | null = null;
-  let didDrag = false;
-  let suppressClick = false;
-  let lastStart = 0;
-  let lastEnd = 0;
-
-  const rowFor = (path: string, side: string, n: number) =>
-    document.querySelector<HTMLElement>(
-      `tr[data-path="${CSS.escape(path)}"][data-${side}="${n}"]`
-    );
-
-  function onLineMouseDown(e: MouseEvent) {
-    if (e.button !== 0 || e.altKey || e.shiftKey) return;
-    const td = (e.target as HTMLElement).closest(".pt-no") as HTMLTableCellElement | null;
-    if (!td || td.classList.contains("pt-void")) return;
-    const tr = td.closest("tr") as HTMLElement | null;
-    if (!tr?.dataset.path || !P.token || currentCommit || !refs) return;
-    const side = clickSide(td, tr);
-    const line = lineNo(tr, side);
-    if (!line) return;
-    drag = { path: tr.dataset.path, side, startLine: line, startTr: tr };
-    didDrag = false;
-    lastStart = lastEnd = 0;
-  }
-
-  function onDocMouseMove(e: MouseEvent) {
-    if (!drag) return;
-    const el = document.elementFromPoint(e.clientX, e.clientY) as HTMLElement | null;
-    const tr = el?.closest<HTMLElement>(`tr[data-path="${CSS.escape(drag.path)}"]`);
-    const line = tr && lineNo(tr, drag.side);
-    if (!line) return;
-    if (!didDrag) {
-      if (line === drag.startLine) return;
-      didDrag = true;
-      document.body.style.userSelect = "none";
-    }
-    const start = Math.min(drag.startLine, line);
-    const end = Math.max(drag.startLine, line);
-    if (start === lastStart && end === lastEnd) return;
-    lastStart = start;
-    lastEnd = end;
-    const startTr = rowFor(drag.path, drag.side, start) || drag.startTr;
-    const endTr = rowFor(drag.path, drag.side, end) || tr;
-    setComposing({
-      path: drag.path,
-      oldPath: endTr.dataset.oldPath || endTr.dataset.path!,
-      side: drag.side,
-      startLine: start,
-      endLine: end,
-      desc: buildPosDesc({ side: drag.side, startTr, endTr }),
-    });
-  }
-
-  function onDocMouseUp() {
-    if (drag && didDrag) suppressClick = true;
-    drag = null;
-    document.body.style.userSelect = "";
-  }
-
-  function onLineClick(e: MouseEvent) {
-    if (suppressClick) {
-      suppressClick = false;
-      return;
-    }
-    const td = (e.target as HTMLElement).closest(".pt-no") as HTMLTableCellElement | null;
-    if (!td || td.classList.contains("pt-void")) return;
-    const tr = td.closest("tr") as HTMLElement | null;
-    if (!tr?.dataset.path) return;
-    if (e.altKey) {
-      const side0 = clickSide(td, tr);
-      const n = lineNo(tr, side0);
-      const p = side0 === "old" ? tr.dataset.oldPath || tr.dataset.path : tr.dataset.path;
-      const url = n && P.permalink(p, side0, n);
-      if (url) {
-        navigator.clipboard.writeText(url);
-        status("line link copied");
-      }
-      return;
-    }
-    if (!P.token) return;
-    if (currentCommit) {
-      status("line comments work only in All commits view", true);
-      return;
-    }
-    if (!refs) return;
-    const side = clickSide(td, tr);
-    const line = lineNo(tr, side);
-    if (!line) return;
-
-    // shift-click extends the open range on the same file+side; otherwise start
-    // a fresh single-line selection
-    const cur = composing();
-    let start = line;
-    let end = line;
-    if (e.shiftKey && cur && cur.path === tr.dataset.path && cur.side === side) {
-      start = Math.min(cur.startLine, line);
-      end = Math.max(cur.endLine, line);
-    }
-    const rowAt = (n: number) => rowFor(tr.dataset.path!, side, n);
-    const endTr = rowAt(end) || tr;
-
-    // <DiffFile> renders the form after endLine and marks the range; the
-    // descriptor carries the rows' data-* so the provider can build the position.
-    setComposing({
-      path: tr.dataset.path!,
-      oldPath: endTr.dataset.oldPath || endTr.dataset.path!,
-      side,
-      startLine: start,
-      endLine: end,
-      desc: buildPosDesc({ side, startTr: rowAt(start) || tr, endTr }),
-    });
-  }
-
   async function setup() {
     await P.init();
 
@@ -1050,7 +659,7 @@ export function initReview(P: Provider, view: PtView) {
     const st = document.createElement("span");
     st.id = "pt-status";
 
-    const select = buildCommitSelect(bar);
+    const { select, hasCommit } = buildCommitSelect(bar, P, view, status, refreshThreads);
     select.after(st);
 
     const badge = document.createElement("span");
@@ -1095,11 +704,11 @@ export function initReview(P: Provider, view: PtView) {
       const info = await P.info();
       refs = info;
       P.setRefs(info as any);
-      if (info.headSha) void installCodeNavigation(P, view, info.headSha, info.sourceProject, () => !currentCommit);
+      if (info.headSha) void installCodeNavigation(P, view, info.headSha, info.sourceProject, () => !hasCommit());
       document.title = info.title;
       if (info.ci) {
         ciState = ciClass(info.ci.state);
-        buildCiDropdown(info.ci);
+        buildCiDropdown(P, info.ci, unresolvedEl.dd);
         if (ciState !== "success") markReviewCiWarning();
       }
       if (info.conflicts) {
@@ -1108,7 +717,7 @@ export function initReview(P: Provider, view: PtView) {
         cf.textContent = "⚠ has conflicts";
         unresolvedEl.dd.after(cf);
       }
-      if(!view.finish)renderDescription(info);
+      if(!view.finish)renderDescription(P, view, info, renderMarkdown);
 
       // one line saying who merges what into where, and when — the same
       // summary GitLab and GitHub put under the request title, sized for the bar
@@ -1167,7 +776,7 @@ export function initReview(P: Provider, view: PtView) {
           const when = document.createElement("span");
           when.className = "pt-branch-dim pt-branch-when";
           when.textContent = relativeTime(info.createdAt);
-          when.title = new Date(info.createdAt).toLocaleString();
+          when.title = new Date(info.createdAt).toLocaleString("en");
           row.appendChild(when);
         }
         unresolvedEl.dd.after(row);
@@ -1227,17 +836,14 @@ export function initReview(P: Provider, view: PtView) {
       document.addEventListener("pt-refresh-threads", refreshThreads);
       document.addEventListener("pt-jump-thread", (event) => {
         const thread = realThreads.find(t => t.id === (event as CustomEvent).detail);
-        if (!thread?.pos) return status("Строка недоступна в текущем диффе", true);
+        if (!thread?.pos) return status("Line unavailable in current diff", true);
         document.querySelector(`section.pt-file[data-path="${CSS.escape(thread.pos.path)}"]`)?.classList.remove("pt-folded");
         scrollToThread(thread);
       });
     }
     refreshThreads();
 
-    view.root.addEventListener("click", onLineClick);
-    view.root.addEventListener("mousedown", onLineMouseDown);
-    document.addEventListener("mousemove", onDocMouseMove);
-    document.addEventListener("mouseup", onDocMouseUp);
+    installLineComments(P, view, hasCommit, () => !!refs, status);
   }
 
   setup();

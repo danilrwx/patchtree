@@ -20,10 +20,10 @@ patchtree activates on any plain-text `.diff` / `.patch` page:
 On an MR/PR page, click the toolbar icon to jump to its `.diff`.
 On other pages, the icon opens the Patchtree inbox. Select a connected server or use **+** to sign in.
 For self-managed GitLab, grant access to the selected host when prompted.
-Choose **На ревью** for review requests, **Мои** for your open requests, **Проекты** for starred and recent repositories or **Недавние** to revisit requests opened through Patchtree.
-Project search runs on the selected server after a short pause. Use **Далее** for another 30 results.
+Choose **Review requested** for review requests, **Mine** for your open requests, **Projects** for starred and recent repositories or **Recent** to revisit requests opened through Patchtree.
+Project search runs on the selected server after a short pause. Use **Next** for another 30 results.
 Select a request from the full-width list to open its own overview. Back restores your search and list position.
-Read discussions below the description and GitLab pipeline. Use the comment field to start a discussion. Select **Коммиты** to inspect one commit or **Дифф** to review all changes.
+Read discussions below the description and GitLab pipeline. Use the comment field to start a discussion. Select **Commits** to inspect one commit or **Diff** to review all changes.
 
 Open a GitLab stage to inspect its jobs. Confirm any pipeline or job action before it runs.
 You can also manage reviewers from the overview. See [review screens](review-parity.md) for platform differences.

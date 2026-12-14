@@ -50,15 +50,15 @@ test("the inbox keeps activity separate and reads the last opened diff offline",
   );
   const open = async () => {
     await page.goto(inbox);
-    await page.getByText("Недавние", { exact: true }).click();
+    await page.getByText("Recent", { exact: true }).click();
     await page.locator("button.request").first().click();
   };
   await open();
   await expect(page.locator(".activityEvent")).toContainText("review requested · bob");
-  await page.getByLabel("События").uncheck();
+  await page.getByLabel("Events").uncheck();
   await expect(page.locator(".activityEvent")).toHaveCount(0);
-  await page.getByLabel("Новый комментарий").fill("unsent overview");
-  await page.getByText("Дифф", { exact: true }).first().click();
+  await page.getByLabel("New comment").fill("unsent overview");
+  await page.getByText("Diff", { exact: true }).first().click();
   await expect(page.frameLocator("iframe").locator(".pt-file").first()).toBeVisible();
   await expect(page.frameLocator("iframe").locator(".pt-local")).toContainText("unsent overview");
   await expect
@@ -66,7 +66,7 @@ test("the inbox keeps activity separate and reads the last opened diff offline",
     .toBe(3);
   await context.route("https://api.github.com/**", (route) => route.abort());
   await open();
-  await expect(page.locator(".offlineReview")).toContainText("Только чтение");
+  await expect(page.locator(".offlineReview")).toContainText("Read only");
   await expect(page.locator(".offlineReview pre")).toContainText("dra.go");
   await expect(page.locator(".offlineReview")).toContainText("review requested · bob");
 });
@@ -125,21 +125,21 @@ test("filter threads, toggle reactions, open GitHub Actions logs", async ({ page
     },
   );
   await page.goto(inbox);
-  await page.getByText("Недавние", { exact: true }).click();
+  await page.getByText("Recent", { exact: true }).click();
   await page.locator("button.request").first().click();
-  const scope = page.getByLabel("Фильтр обсуждений");
-  await scope.selectOption({ label: "Боты" });
+  const scope = page.getByLabel("Filter discussions");
+  await scope.selectOption({ label: "Bots" });
   await expect(page.locator(".threadPreview")).toHaveCount(1);
-  await scope.selectOption({ label: "Мои" });
+  await scope.selectOption({ label: "Mine" });
   await expect(page.locator(".threadPreview")).toHaveCount(0);
-  await scope.selectOption({ label: "Упоминания" });
-  await page.getByLabel("Реакции", { exact: true }).click();
+  await scope.selectOption({ label: "Mentions" });
+  await page.getByLabel("Reactions", { exact: true }).click();
   const thumb = page.getByTitle("thumbsup");
   await thumb.click();
   await expect(thumb).toHaveAttribute("aria-pressed", "true");
   await thumb.click();
   await expect(thumb).toHaveAttribute("aria-pressed", "false");
-  await page.getByText("CI · Все запуски").click();
-  await page.getByRole("button", { name: "Лог", exact: true }).click();
+  await page.getByText("CI · All runs").click();
+  await page.getByRole("button", { name: "Log", exact: true }).click();
   await expect(page.locator(".jobLog")).toHaveText("failed");
 });
