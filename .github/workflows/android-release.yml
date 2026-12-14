@@ -34,7 +34,7 @@ jobs:
             exit 1
           fi
           printf '%s\n' "$metadata" >> "$GITHUB_OUTPUT"
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@v7
         with:
           go-version-file: tools/code-index/go.mod
           cache: false
