@@ -140,7 +140,7 @@ html.pt-on body {
   grid-area: tree;
   position: sticky;
   top: var(--pt-bar-h, 44px);
-  max-height: calc(100vh - var(--pt-bar-h, 44px) - 8px);
+  height: calc(100vh - var(--pt-bar-h, 44px) - 8px);
   overflow: auto;
   width: 280px;
   min-width: 160px;
@@ -1100,6 +1100,17 @@ html.pt-on {
   border: 1px solid var(--pt-border);
   border-radius: 4px;
   padding: 4px 8px;
+}
+
+.pt-filter-dd { position: static; }
+
+.pt-filter-dd.pt-dd-right .pt-dd-menu {
+  max-height: min(60vh, calc(100vh - var(--pt-bar-h, 44px) - 56px));
+  width: 220px;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  overflow-wrap: anywhere;
 }
 
 .pt-filter-dd > summary {
