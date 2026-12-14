@@ -346,7 +346,7 @@ export function github(owner: string, repo: string, num: string, commit = false)
       if (event === "COMMENT" && !body) return;
       await api(`${base}/pulls/${num}/reviews`, {
         method: "POST",
-        body: JSON.stringify({ body: body || "", event }),
+        body: JSON.stringify({ body: body || "", event, commit_id: refs?.headSha }),
       });
     },
     approvedByMe: async () => {

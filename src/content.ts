@@ -791,7 +791,8 @@ async function main() {
     const sha = provider.standaloneCommit;
     void installCodeNavigation(provider, view, sha, undefined, () => true);
   } else if (provider) {
-    setTimeout(() => initReview(provider!, view), 0);
+    const expectedHead = embedded ? new URL(location.href).searchParams.get("head") : null;
+    setTimeout(() => initReview(provider!, view, expectedHead), 0);
   }
 }
 

@@ -189,3 +189,13 @@ test("approve and revoke from the overview without publishing the draft", async 
   await expect(page.getByLabel("New comment")).toHaveValue("keep this draft");
   expect(methods).toEqual(["POST", "PUT"]);
 });
+
+test("an embedded diff rejects a stale overview before review", async ({ page, context }) => {
+  await mockGithubStateful(context);
+  await seedToken(context, page, DIFF_URL, "github.com");
+  const viewer = await context.serviceWorkers()[0].evaluate(() => chrome.runtime.getURL("viewer.html"));
+  const request = encodeURIComponent(DIFF_URL.replace(/\.diff$/, ""));
+  await page.goto(viewer + "?request=" + request + "&head=" + "a".repeat(40));
+  await expect(page.getByText("HEAD changed. Refresh the overview")).toBeVisible();
+  await expect(page.locator(".pt-file")).toHaveCount(0);
+});

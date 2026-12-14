@@ -46,7 +46,7 @@ export interface PtView {
 // Review controller: loads threads into the store, wires the action bridge
 // (setReviewApi) the thread components read, and handles line-comment clicks.
 // content.ts calls this — deferred — once the diff has painted.
-export function initReview(P: Provider, view: PtView) {
+export function initReview(P: Provider, view: PtView, expectedHead?: string | null) {
   // ponytail: provider threads/drafts are normalized to the store shape; typed
   // any here to avoid fighting the provider-Thread vs ReviewThread mismatch
   let me: { id: any; name: string } | null = null;
@@ -706,6 +706,10 @@ export function initReview(P: Provider, view: PtView) {
 
     try {
       const info = await P.info();
+      if (expectedHead && info.headSha !== expectedHead) {
+        document.body.textContent = "HEAD changed. Refresh the overview to load the latest diff.";
+        return;
+      }
       refs = info;
       P.setRefs(info as any);
       if (info.headSha) void installCodeNavigation(P, view, info.headSha, info.sourceProject, () => !hasCommit());

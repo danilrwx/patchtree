@@ -251,13 +251,14 @@ await (async () => {
   {
     const seen = [];
     h.setReply((url, o) => {
-      seen.push({ url, method: o.method });
+      seen.push({ url, method: o.method, body: o.body });
       return resp(null);
     });
     await P.review({ body: "lgtm", action: "approve" });
     t("gitlab: review approve posts a note then approves", () => {
       assert.ok(seen.some((c) => /\/notes$/.test(c.url) && c.method === "POST"));
-      assert.ok(seen.some((c) => /\/approve$/.test(c.url) && c.method === "POST"));
+      const approval = seen.find((c) => /\/approve$/.test(c.url) && c.method === "POST");
+      assert.equal(JSON.parse(approval.body).sha, REFS.headSha);
     });
   }
 
@@ -675,6 +676,7 @@ await (async () => {
       const c = seen.find((x) => /\/pulls\/7\/reviews$/.test(x.url));
       assert.ok(c);
       assert.equal(JSON.parse(c.body).event, "REQUEST_CHANGES");
+      assert.equal(JSON.parse(c.body).commit_id, REFS.headSha);
     });
   }
 

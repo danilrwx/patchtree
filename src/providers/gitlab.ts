@@ -244,7 +244,10 @@ export function gitlab(projectPath: string, iid: string, diffPage: Location | UR
           body: JSON.stringify({ body }),
         });
       if (action === "approve")
-        await api(`/projects/${project}/merge_requests/${iid}/approve`, { method: "POST" });
+        await api(`/projects/${project}/merge_requests/${iid}/approve`, {
+          method: "POST",
+          body: JSON.stringify({ sha: refs?.headSha }),
+        });
       else if (action === "unapprove")
         await api(`/projects/${project}/merge_requests/${iid}/unapprove`, { method: "POST" });
       else if (action === "request")
