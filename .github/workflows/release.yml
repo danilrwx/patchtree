@@ -7,7 +7,7 @@ on:
   pull_request:
 
 permissions:
-  contents: write
+  contents: read
 
 # a newer push to the same branch supersedes the running build; tag builds
 # publish releases, so those always run to completion
@@ -39,7 +39,6 @@ jobs:
     env:
       PATCHTREE_GITHUB_CLIENT_ID: ${{ vars.PATCHTREE_GITHUB_CLIENT_ID }}
       PATCHTREE_GITLAB_CLIENT_ID: ${{ vars.PATCHTREE_GITLAB_CLIENT_ID }}
-      AMO_ISSUER: ${{ secrets.AMO_JWT_ISSUER }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -112,35 +111,80 @@ jobs:
           path: |
             build/patchtree.zip
             build/patchtree-firefox.zip
+            build/checksums.txt
+          if-no-files-found: error
 
-      # AMO release notes stay commit-based (changelog.sh); the GitHub release
-      # body is generated from merged PRs per .github/release.yml, so each
-      # line carries its PR link and author.
-      - name: Changelog
-        if: startsWith(github.ref, 'refs/tags/v')
-        run: ./scripts/changelog.sh "${GITHUB_REF_NAME}" > RELEASE_NOTES.md
-
-      - name: Release
-        if: startsWith(github.ref, 'refs/tags/v')
+  publish:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [lint, build]
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Verify the tag and generate release notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [[ "$GITHUB_REF_NAME" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]
+          git merge-base --is-ancestor HEAD origin/main
+          version=${GITHUB_REF_NAME#v}
+          test "$(jq -r .version manifest.json)" = "$version"
+          test "$(jq -r .version package.json)" = "$version"
+          test "$(jq -r .version package-lock.json)" = "$version"
+          previous=$(bash scripts/release-base.sh extension "$GITHUB_REF_NAME^")
+          if [[ -n "$previous" ]]; then
+            gh api --method POST "repos/$GITHUB_REPOSITORY/releases/generate-notes" \
+              -f tag_name="$GITHUB_REF_NAME" -f target_commitish="$GITHUB_SHA" \
+              -f previous_tag_name="$previous" --jq .body > RELEASE_NOTES.md
+          else
+            ./scripts/changelog.sh "$GITHUB_REF_NAME" > RELEASE_NOTES.md
+          fi
+      - uses: actions/download-artifact@v8
+        with:
+          name: patchtree
+          path: build
+      - name: Publish the extension release
         uses: softprops/action-gh-release@v3
         with:
           files: |
             build/patchtree.zip
             build/patchtree-firefox.zip
             build/checksums.txt
-          generate_release_notes: true
+          fail_on_unmatched_files: true
+          body_path: RELEASE_NOTES.md
+          make_latest: "true"
 
-      # submits the version for review on the public AMO listing and returns
-      # immediately (--approval-timeout 0): a signed xpi only exists after a
-      # reviewer approves, so Firefox distribution happens through AMO itself.
-      # Runs after the GitHub release so an AMO-side rejection never withholds
-      # the Chrome artifacts.
+  submit-amo:
+    needs: publish
+    runs-on: ubuntu-latest
+    env:
+      AMO_ISSUER: ${{ secrets.AMO_JWT_ISSUER }}
+    steps:
+      - uses: actions/checkout@v7
+        if: env.AMO_ISSUER != ''
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        if: env.AMO_ISSUER != ''
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v8
+        if: env.AMO_ISSUER != ''
+        with:
+          name: patchtree
+          path: build
+      # AMO reviews the add-on after the ZIPs are already available on GitHub.
       - name: Submit to AMO (listed)
-        if: startsWith(github.ref, 'refs/tags/v') && env.AMO_ISSUER != ''
+        if: env.AMO_ISSUER != ''
         env:
           WEB_EXT_API_KEY: ${{ secrets.AMO_JWT_ISSUER }}
           WEB_EXT_API_SECRET: ${{ secrets.AMO_JWT_SECRET }}
         run: |
+          unzip -q build/patchtree-firefox.zip -d build/firefox
+          ./scripts/changelog.sh "$GITHUB_REF_NAME" > RELEASE_NOTES.md
           # reviewers need the unbundled sources plus how to rebuild dist/
           git archive --format=zip -o amo-source.zip HEAD
           sed -e "s|@TAG@|${GITHUB_REF_NAME}|" -e "s|@SHA@|${GITHUB_SHA}|" \

@@ -5,6 +5,8 @@ plugins {
 }
 def githubClient = System.getenv('PATCHTREE_GITHUB_CLIENT_ID') ?: ''
 if (githubClient && !(githubClient ==~ /[A-Za-z0-9_-]{8,128}/)) throw new GradleException('Invalid GitHub OAuth client ID')
+def releaseVersion = new Properties()
+file('version.properties').withInputStream { releaseVersion.load(it) }
 android {
  namespace 'dev.inkpatch'
  sourceSets.main.assets.srcDir('../shared/themes')
@@ -12,7 +14,10 @@ android {
  defaultConfig {
     testInstrumentationRunner 'dev.inkpatch.EngineSmoke'
     buildConfigField 'String', 'GITHUB_CLIENT_ID', '"' + githubClient + '"'
-    minSdk 26; targetSdk 35; versionCode = (System.getenv('PATCHTREE_ANDROID_VERSION_CODE') ?: '1').toInteger(); versionName = (System.getenv('PATCHTREE_ANDROID_VERSION_NAME') ?: '0.1.0') }
+    minSdk 26; targetSdk 35
+    versionCode = releaseVersion.getProperty('versionCode').toInteger()
+    versionName = releaseVersion.getProperty('versionName')
+ }
  buildFeatures { compose true; buildConfig true }
  compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
 }

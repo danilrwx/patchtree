@@ -140,11 +140,14 @@ Device authorization exchanges codes at github.com. GitHub API requests send the
 
 ## Releases
 
-[CI](../.github/workflows/android-ci.yml) runs Go and JVM tests and uploads an ARM64 debug APK. The [release workflow](../.github/workflows/android-release.yml) runs manually. Use a trusted commit, a three-part version name and an increasing positive version code.
+[CI](../.github/workflows/android-ci.yml) runs Go and JVM tests and uploads an ARM64 debug APK.
+
+1. Set `versionName` and `versionCode` in [`version.properties`](version.properties). Use a new `X.Y.Z` name and a code greater than every published Android version code.
+2. Merge that change into `main` and run the [Android release workflow](../.github/workflows/android-release.yml) on `main`. Supply notes for the first release. For later releases, leave the notes blank to generate them from the previous Android tag.
 
 Set repository secrets `PATCHTREE_ANDROID_KEYSTORE_BASE64`, `PATCHTREE_ANDROID_STORE_PASSWORD`, `PATCHTREE_ANDROID_KEY_ALIAS` and `PATCHTREE_ANDROID_KEY_PASSWORD`. Set the repository variable `PATCHTREE_ANDROID_CERT_SHA256` to the expected lowercase certificate digest without separators. Keep the same signing key across releases.
 
-The workflow builds an unsigned release, signs it with apksigner, checks the certificate digest and creates an `android-vX.Y.Z` GitHub release for the selected commit. Download patchtree.apk and sha256sums.txt together and run `sha256sum -c sha256sums.txt`. A debug installation uses a different signing key.
+The workflow builds an unsigned release, signs it with apksigner, checks the certificate digest and creates an `android-vX.Y.Z` GitHub release for the selected commit. The APK release does not replace the latest browser extension release. Download `patchtree.apk` and `sha256sums.txt` from an [Android release](https://github.com/danilrwx/patchtree/releases?q=android-v) and run `sha256sum -c sha256sums.txt`. A debug installation uses a different signing key.
 
 ## Verification
 
