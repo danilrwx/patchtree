@@ -2,6 +2,21 @@
 
 All notable changes, grouped from [conventional commits](https://www.conventionalcommits.org).
 
+## v1.5.0
+
+### 🚀 Features
+
+- bring patchtree to Android and add a shared review inbox (#55) (`c7d1806`)
+- show review progress in changed lines (#52) (`4c6a02e`)
+- reuse code index analysis across revisions (#48) (`9d06f51`)
+- add semantic code navigation and OAuth sign-in (#45) (`4c5f30f`)
+
+### 👷 Build & CI
+
+- Bump the npm-minor group across 1 directory with 4 updates (#44) (`6b29791`)
+
+- separate extension and Android releases (#56) (`1622de7`)
+
 ## v1.4.0
 
 ### 🚀 Features
