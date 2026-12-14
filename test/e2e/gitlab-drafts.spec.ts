@@ -18,6 +18,8 @@ import { test, expect, seedToken } from "./fixtures";
 import { mockGitlabStateful, DIFF_URL, TOKEN_HOST, DRAFT_BODY } from "../fixtures/gitlab";
 
 test("Add to review creates a draft and bumps the review count", async ({ context, page }) => {
+  const assignments: string[] = [];
+  page.on("request", r => { if (r.postData()?.includes("JoinReview")) assignments.push(r.url()); });
   await mockGitlabStateful(context);
   await seedToken(context, page, DIFF_URL, TOKEN_HOST);
   await expect(page.locator(".pt-keyword").first()).toBeVisible({ timeout: 20000 });
@@ -31,6 +33,7 @@ test("Add to review creates a draft and bumps the review count", async ({ contex
   await form.locator("button", { hasText: "Add to review" }).click();
 
   await expect(page.locator("#pt-review summary")).toContainText("1");
+  expect(assignments).toHaveLength(0);
 });
 
 test("a pending draft renders and can be discarded", async ({ context, page }) => {
@@ -69,6 +72,10 @@ test("submitting the review publishes pending drafts", async ({ context, page })
 });
 
 test("approving with pending drafts publishes them and approves", async ({ context, page }) => {
+  const assignments: { query: string; variables: object }[] = [];
+  page.on("request", r => {
+    if (r.postData()?.includes("JoinReview")) assignments.push(r.postDataJSON());
+  });
   await mockGitlabStateful(context, { seedDraft: true });
   await seedToken(context, page, DIFF_URL, TOKEN_HOST);
   await expect(page.locator(".pt-keyword").first()).toBeVisible({ timeout: 20000 });
@@ -81,6 +88,9 @@ test("approving with pending drafts publishes them and approves", async ({ conte
   await dd.locator("input[value=approve]").check();
   await dd.locator("button.pt-primary").click();
 
+  await expect.poll(() => assignments.length).toBe(1);
+  expect(assignments[0].query).toContain("operationMode: APPEND");
+  expect(assignments[0].variables).toEqual({ project: "group/proj", iid: "104", username: "me" });
   // the drafts go out first, then the approval — neither may report an error
   await expect(page.locator("#pt-approved")).toBeVisible({ timeout: 10000 });
   await expect(page.locator("#pt-status")).toContainText("approved");
@@ -99,4 +109,20 @@ test("editing a server draft persists without publishing", async ({context,page}
   await expect(review.locator(".pt-pending")).toContainText("updated draft");
   await page.reload();
   await expect(page.locator(".pt-comments-row",{hasText:"updated draft"}).first()).toBeAttached();
+});
+
+test("denied self-assignment does not retry or undo an approval", async ({ context, page }) => {
+  await mockGitlabStateful(context);
+  let approvals = 0;
+  page.on("request", r => { if (r.url().endsWith("/approve")) approvals++; });
+  await context.route("https://gitlab.example.com/api/graphql", route =>
+    route.fulfill({ json: { data: { mergeRequestSetReviewers: { errors: ["Forbidden"] } } } }));
+  await seedToken(context, page, DIFF_URL, TOKEN_HOST);
+  const review = page.locator("#pt-review");
+  await review.locator("summary").click();
+  await review.locator("input[value=approve]").check();
+  await review.locator("button.pt-primary").click();
+  await expect(page.locator("#pt-status")).toContainText("Review sent, but reviewer assignment");
+  await expect(page.locator("#pt-approved")).toBeVisible();
+  expect(approvals).toBe(1);
 });

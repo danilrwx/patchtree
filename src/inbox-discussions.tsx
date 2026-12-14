@@ -16,6 +16,7 @@ import { Reactions } from "./components/Reactions";
 import { draftKey, draftPrefix, readDrafts, writeDraft } from "./local-drafts";
 import { keep, reviewKey } from "./offline";
 import { createEffect, onMount, createSignal, For, onCleanup, Show } from "solid-js";
+import { joinReview } from "./join-review";
 import { makeProvider } from "./providers";
 import { applySettings } from "./theme";
 import { parseDiff, type DiffFile } from "./diff";
@@ -299,6 +300,7 @@ export function Threads(props: {
       ask();
       props.changed();
       await load();
+      if (action === "reply") await joinReview(provider, fail);
     } catch {
       fail("Could not verify change. Check the discussion on the server.");
     } finally {
@@ -318,6 +320,7 @@ export function Threads(props: {
       persistDraft("general", "");
       props.changed();
       await load();
+      await joinReview(provider, fail);
     } catch {
       fail("Could not confirm submission. Check the discussion on the server.");
     } finally {

@@ -188,6 +188,7 @@ export interface Provider {
   deleteNote(note: Note): Promise<unknown>;
   resolveThread(thread: Thread, resolved: boolean): Promise<unknown>;
   review(input: ReviewInput): Promise<void>;
+  joinReview?(): Promise<{ number: number; reviewers: { id: number; username: string }[] } | undefined>;
   approvedByMe(meId?: number): Promise<boolean>;
   commits(): Promise<Commit[]>;
   // the jobs behind info().ci, listed when the CI badge is opened

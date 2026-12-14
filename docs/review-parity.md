@@ -3,6 +3,7 @@
 Both clients start with a full-width request list. Select a request to open its overview.
 Use **Description**, **Commits** and **Diff** to switch views. Discussions appear below CI in **Description**, ordered by their first message.
 The overview shows who approved the request and whether you approved it. **Approve** and **Revoke approval** change only your own decision after confirmation. Neither action publishes drafts. GitHub may deny a dismissal if your account lacks permission.
+On an open GitLab MR, posting a comment, publishing a review, requesting changes or approving adds you to the reviewers. Your own MRs, unpublished drafts and approval withdrawals are excluded. If GitLab denies the assignment, the submitted review stays published.
 Both overviews include GitLab system notes or GitHub issue events. **Events** hides them without affecting discussion counts.
 The comment count includes individual messages. The unresolved count only includes
 threads that can be resolved and remain open.

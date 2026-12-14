@@ -210,7 +210,13 @@ internal fun Reader.send() {
     pending = null
     val lock = key + "pending"
     prefs.edit().putBoolean(lock, true).commit()
-    task({ source.send(entry, review, d, action) }) {
+    val api = source as? Api
+    val request = entry
+    task({
+        source.send(request, review, d, action)
+        if (action in listOf("Approve", "Comment", "Request changes")) api?.joinReview(request)
+        else null
+    }) { assignment ->
         prefs.edit().remove(lock).apply()
         if (screen == "Overview" && action in listOf("Comment", "Add to review") && d in drafts) {
             drafts = drafts - d
@@ -223,6 +229,7 @@ internal fun Reader.send() {
         while (screen != "Overview" && stack.isNotEmpty()) screen = stack.removeAt(stack.lastIndex)
         busy = false
         read(entry, true)
+        if (assignment?.isFailure == true) message = reviewerWarning
     }
 }
 

@@ -14,6 +14,7 @@
 
 import { relativeTime } from "./relative-time";
 import { draftKey, draftPrefix, readDrafts, writeDraft } from "./local-drafts";
+import { joinReview } from "./join-review";
 import DOMPurify from "dompurify";
 import { setReviewThreads, setComposing, setReviewApi, treeFiles } from "./store";
 import { icons } from "./icons";
@@ -424,6 +425,7 @@ export function initReview(P: Provider, view: PtView) {
       const note = await P.reply(t, body);
       replaceThread(t.id, (x) => [{ ...x, notes: [...x.notes, note] }]);
       status("reply posted");
+      await joinReview(P, status);
     },
     draftReply: async (t: any, body: string) => {
       await checkHead();
@@ -469,8 +471,8 @@ export function initReview(P: Provider, view: PtView) {
       await checkHead();
       await P.postThread(pos.desc, body);
       setComposing(null);
-      await loadThreads();
       status("comment posted");
+      await Promise.all([loadThreads(), joinReview(P, status)]);
     },
     draftComment: async (pos: any, body: string) => {
       await checkHead();
@@ -615,7 +617,8 @@ export function initReview(P: Provider, view: PtView) {
       submit.disabled = true;
       try {
         await checkHead();
-        if (drafts.length && P.can.drafts) {
+        const publishing = drafts.length && P.can.drafts;
+        if (publishing) {
           const latest=await P.drafts!();
           if(latest.length!==drafts.length || latest.some(d=>!drafts.some(x=>x.id===d.id && x.body===d.body) || (d.pos?.headSha && d.pos.headSha!==refs.headSha)))
             throw new Error("Drafts changed. Refresh the review.");
@@ -642,6 +645,7 @@ export function initReview(P: Provider, view: PtView) {
               ? "changes requested"
               : "comment posted"
         );
+        if (publishing || body || action === "approve" || action === "request") await joinReview(P, status);
       } catch (err: any) {
         status(`review failed: ${err.message}`, true);
       } finally {

@@ -13,6 +13,8 @@
 // limitations under the License.
 
 import { createSignal, onCleanup, onMount, Show } from "solid-js";
+import { makeProvider } from "./providers";
+import { joinReview } from "./join-review";
 import { connect } from "./inbox-api";
 import type { ApprovalState } from "./approvals";
 import type { Detail } from "./inbox-ui";
@@ -30,7 +32,13 @@ export function ApprovalRow(props: { item: Detail; changed: () => void }) {
     try {
       const api = (await connect(props.item.ref.host, controller.signal)).actions(props.item).approvals;
       setState(previous ? await api.change(previous) : await api.load());
-      if (previous) props.changed();
+      if (previous) {
+        props.changed();
+        if (!previous.mine) {
+          const provider = makeProvider(new URL(props.item.ref.url + ".diff"));
+          if (provider) await joinReview(provider, fail);
+        }
+      }
     } catch (e) {
       setState(undefined);
       fail(e instanceof TypeError ? "Could not verify approvals." : (e as Error).message);
@@ -38,6 +46,7 @@ export function ApprovalRow(props: { item: Detail; changed: () => void }) {
   }
   onMount(() => void sync());
   return <div class="approvalRow" aria-live="polite">
+    <Show when={state() && error()}><span role="alert">{error()}</span></Show>
     <Show when={state()} fallback={error() ?
       <><span role="alert">{error()}</span><button type="button" onClick={() => sync()}>Retry</button></> :
       "Checking approvals…"}>

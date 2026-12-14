@@ -255,6 +255,26 @@ export function gitlab(projectPath: string, iid: string, diffPage: Location | UR
           { p: projectPath, iid }
         );
     },
+    joinReview: async () => {
+      const me = await P.me();
+      const path = `/projects/${project}/merge_requests/${iid}`;
+      const mr = await api(path);
+      if (mr.state !== "opened" || mr.author?.id === me.id) return;
+      if (!me.login || !mr.author?.id || !Array.isArray(mr.reviewers)) throw new Error("Missing reviewer information");
+      if (mr.reviewers.some((user: { id: number }) => user.id === me.id)) return { number: Number(iid), reviewers: mr.reviewers };
+      const result = await graphql(
+        `mutation JoinReview($project: ID!, $iid: String!, $username: String!) {
+          mergeRequestSetReviewers(input: {
+            projectPath: $project, iid: $iid, reviewerUsernames: [$username], operationMode: APPEND
+          }) { errors }
+        }`,
+        { project: projectPath, iid, username: me.login },
+      );
+      if (result?.mergeRequestSetReviewers?.errors?.length !== 0) throw new Error("Reviewer assignment failed");
+      const saved = await api(path);
+      if (!saved.reviewers?.some((user: { id: number }) => user.id === me.id)) throw new Error("Reviewer missing");
+      return { number: Number(iid), reviewers: saved.reviewers };
+    },
     approvedByMe: async (meId) => {
       const appr = await api(`/projects/${project}/merge_requests/${iid}/approvals`);
       return !!appr.approved_by?.some((a: any) => a.user?.id === meId);

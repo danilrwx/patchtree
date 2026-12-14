@@ -29,6 +29,13 @@ export function message(error: unknown) {
 export function Reviewers(props: { item: Detail }) {
   const item = props.item;
   const [users, setUsers] = createSignal(reviewersOf(item));
+  const refresh = (event: Event) => {
+    const { repository, number, reviewers } = (event as CustomEvent).detail;
+    if (number === item.ref.number && repository === "https://" + item.ref.host + "/" + item.ref.repo)
+      setUsers(reviewers);
+  };
+  document.addEventListener("pt-reviewers", refresh);
+  onCleanup(() => document.removeEventListener("pt-reviewers", refresh));
   const [open, toggle] = createSignal(false);
   const [query, search] = createSignal("");
   const [results, setResults] = createSignal<Member[]>([]);

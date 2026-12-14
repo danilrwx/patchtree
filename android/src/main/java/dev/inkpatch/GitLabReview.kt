@@ -31,7 +31,11 @@ internal enum class NoteOperation(val label: String) {
 internal fun Reader.gitlabWriter() =
     (source as? Api)?.takeIf { !it.gh && "Comment" in review.actions }
 
-private fun Reader.submitChange(onSuccess: () -> Unit = {}, work: () -> Unit) {
+private fun Reader.submitChange(
+    join: Boolean = false,
+    onSuccess: () -> Unit = {},
+    work: () -> Unit,
+) {
     if (busy) return
     val lock = key + "pending"
     if (prefs.getBoolean(lock, false)) {
@@ -39,12 +43,18 @@ private fun Reader.submitChange(onSuccess: () -> Unit = {}, work: () -> Unit) {
         return
     }
     prefs.edit().putBoolean(lock, true).commit()
-    task(work) {
+    val request = entry
+    val api = source as? Api
+    task({
+        work()
+        if (join) api?.joinReview(request) else null
+    }) { assignment ->
         onSuccess()
         prefs.edit().remove(lock).apply()
         while (screen != "Overview" && stack.isNotEmpty()) screen = stack.removeAt(stack.lastIndex)
         busy = false
         read(entry, true)
+        if (assignment?.isFailure == true) message = reviewerWarning
     }
 }
 
@@ -167,7 +177,13 @@ internal fun Reader.FinishReview(close: () -> Unit) {
                     val confirmed = rows
                     close()
                     if (!prefs.getBoolean(lock, false)) {
-                        submitChange(onSuccess = { reviewSummary = "" }) {
+                        submitChange(
+                            join =
+                                action != "Unapprove" ||
+                                    confirmed.isNotEmpty() ||
+                                    summary.isNotEmpty(),
+                            onSuccess = { reviewSummary = "" },
+                        ) {
                             if (gitlab != null)
                                 gitlab.finishReview(e, r, confirmed, summary, action)
                             else if (adapter is Api && action in listOf("Approve", "Unapprove"))

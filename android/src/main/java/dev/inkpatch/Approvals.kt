@@ -182,9 +182,24 @@ internal fun Reader.ApprovalRow(r: Review, locked: Boolean) {
                                         check(prefs.getBoolean(writeKey, false)) {
                                             "Write access required"
                                         }
-                                        runCatching { api.changeApproval(e, r, row) }
+                                        runCatching {
+                                            val saved = api.changeApproval(e, r, row)
+                                            saved to if (saved.mine) api.joinReview(e) else null
+                                        }
                                     }) { result ->
-                                        state = result.getOrNull()
+                                        val saved = result.getOrNull()
+                                        state = saved?.first
+                                        val assignment = saved?.second
+                                        if (assignment?.isFailure == true) message = reviewerWarning
+                                        assignment?.getOrNull()?.let { users ->
+                                            if (
+                                                review === r &&
+                                                    r.meta != null &&
+                                                    users != r.meta.reviewers
+                                            )
+                                                review =
+                                                    r.copy(meta = r.meta.copy(reviewers = users))
+                                        }
                                         error =
                                             result
                                                 .exceptionOrNull()
