@@ -10,10 +10,10 @@
     "lint": "biome lint && node scripts/check-headers.mjs"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.5.15",
-    "@playwright/test": "1.64.0",
+    "@biomejs/biome": "2.6.11",
+    "@playwright/test": "1.66.0",
     "@types/chrome": "0.2.5",
-    "@types/node": "26.6.5",
+    "@types/node": "26.6.12",
     "c8": "12.0.0",
     "dompurify": "^3.5.1",
     "esbuild": "0.28.2",
