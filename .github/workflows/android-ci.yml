@@ -13,7 +13,7 @@ jobs:
     env:
       PATCHTREE_GITHUB_CLIENT_ID: ${{ vars.PATCHTREE_GITHUB_CLIENT_ID }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-go@v5
         with:
           go-version-file: tools/code-index/go.mod
